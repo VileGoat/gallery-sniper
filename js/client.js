@@ -10,8 +10,7 @@ function onMsg(m){
   else if(m.t==='closed') hostLost();
   else if(m.t==='abort'){ if(playing){ toLobby('The host ended the round.'); } }
   else if(m.t==='full'){fail('That room is full.');}
-  else if(m.t==='roster'){ showGuardOption(!!m.guard); showSetup(m); {const parts=$('plist').textContent.split('\n\n'); parts[parts.length>1?1:0]=m.list.map(p=>'• '+p[1]+(p[3]!=='spy'?' (wants '+p[3]+')':'')).join('\n'); $('plist').textContent=parts.join('\n\n');}
-  }
+  else if(m.t==='roster'){ showGuardOption(!!m.guard); showSetup(m); }
   else if(m.t==='start'){
     clearTimeout(endTimer); clearChars(); closeMenu(); buildMap(m.map); idleIn=0; coolLeft=0; strikes=0; $('results').style.display='none';
     role=m.snipers.includes(myId)?'sniper':m.guards.includes(myId)?'guard':'spy';
@@ -62,5 +61,5 @@ $('rback').onclick=()=>{ $('rback').blur(); $('results').style.display='none'; i
 function toLobby(note){
   clearTimeout(endTimer); $('results').style.display='none'; playing=false; scoped=false; G=isHost?null:G; closeMenu(); document.exitPointerLock&&document.exitPointerLock(); setHum(null);
   $('menu').style.display='flex';$('hud').innerHTML='';hud.html='';$('msg').textContent='';$('scope').style.display='none';$('bar').style.display='none';$('mbtn').style.display='none';
-  $('plist').textContent=note+'\n\n'+$('plist').textContent.split('\n\n').pop();
+  $('note').textContent=note;
 }

@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gallery Sniper testing</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="hud"></div><div id="scope"></div><div id="bar"><i></i></div><div id="msg"></div>
+<button id="mbtn">☰ Menu (P)</button>
+<div id="pause"><div class="card"><div class="sub">The game keeps running</div>
+<label class="vol">Music <input type="range" data-vol="music" min="0" max="100"></label>
+<label class="vol">Ambience (helicopter, crowd) <input type="range" data-vol="amb" min="0" max="100"></label>
+  <button id="resume" class="main">Keep playing</button><button id="giveup">Give up this round</button><button id="endround">End round for everyone</button><button id="leave">Leave game</button></div></div>
+<div id="results"><div class="card"><h1 id="rtitle"></h1><div class="sub" id="rwhy"></div><div id="rtables"></div><button id="rback" class="main">Back to lobby</button></div></div>
+<div id="how"><div class="card">
+  <h1>How to play</h1><div class="sub">One team steals. One team hunts.</div>
+  <div class="rule spy"><h3>🕵️ Spies</h3><ul><li>Blend in with the visitors. Some wear your outfit.</li><li>Steal every object on your list by holding <kbd>E</kbd> next to it.</li><li>Then any one spy reaching the green exit on the ground floor wins it for the team.</li><li>Staying in one spot for 20 seconds makes you glow.</li><li>Free locked-up teammates by holding <kbd>E</kbd> at the red door.</li></ul><p><kbd>W A S D</kbd> walk · mouse or <kbd>Q R</kbd> camera</p></div>
+  <div class="rule snp"><h3>🎯 Snipers</h3><ul><li>Circle the building and find the spies. The red dot shows them where you aim.</li><li>You have 5 bullets. A miss or a visitor costs one; hitting a spy costs nothing.</li></ul><p><kbd>A D</kbd> circle · <kbd>W S</kbd> height · right-click or <kbd>Shift</kbd> scope · click or <kbd>Space</kbd> fire</p></div>
+  <div class="rule grd"><h3>👮 Guards (optional)</h3><ul><li>Search a suspect. The search takes 3 seconds and spies go to the holding cell.</li><li>3 wrong searches in a row and you can no longer arrest.</li></ul><p><kbd>F</kbd> or click to search</p></div>
+  <div class="rule"><h3>🏁 Winning</h3><ul><li><b>Spies win</b> by escaping with the loot, or when the snipers are out of bullets and every guard is out of searches.</li><li><b>Snipers and guards win</b> when no spy is left free, or time runs out.</li></ul></div>
+  <div class="hint"><kbd>P</kbd> menu · <kbd>M</kbd> mute · <kbd>Esc</kbd> free the mouse</div>
+  <button id="howclose" class="main">Got it</button>
+</div></div>
+<div id="menu"><div class="card">
+<h1>Gallery Sniper</h1><div class="sub">Steal the art. Don't get seen.</div>
+<div id="home">
+  <div class="lbl">Game mode</div><div class="row" id="modes"></div>
+  <div class="row"><input id="name" placeholder="Your name" maxlength="12" style="flex:1"></div>
+  <div class="lbl">Your outfit (the crowd wears these too)</div><div class="row" id="outfits"></div>
+  <div class="row"><button id="host" class="main" style="flex:1">Create room</button></div>
+  <div class="row"><input id="code" placeholder="Room code" maxlength="5" style="width:130px;text-transform:uppercase"><button id="join" style="flex:1">Join room</button></div>
+  <div class="row"><button class="howbtn" style="flex:1">📖 How to play</button></div>
+</div>
+<div id="lobby" style="display:none">
+  <div id="note"></div>
+  <div class="codebar"><div><div class="lbl" style="margin:0">Room code</div><b id="rc"></b></div>
+    <div class="row" style="margin:0"><button id="copy">Copy invite</button><button class="howbtn">📖 How to play</button></div></div>
+  <div class="cols">
+    <section class="box">
+      <h2>Players <span id="pcount"></span></h2>
+      <div id="plist"></div>
+      <h2>I want to play as</h2>
+      <div class="row roles"><button id="wantspy" class="sel">🕵️<span>Spy</span></button><button id="wantsniper">🎯<span>Sniper</span></button><button id="wantguard" style="display:none">👮<span>Guard</span></button></div>
+      <div class="hint">If more players want a role than it has places, they are drawn by chance.</div>
+    </section>
+    <section class="box">
+      <h2>This round</h2>
+      <div class="tiles">
+        <div class="tile spy"><b id="t_spies">-</b><span>Spies</span></div>
+        <div class="tile snp"><b id="t_snipers">-</b><span>Snipers</span></div>
+        <div class="tile grd"><b id="t_guards">-</b><span>Guards</span></div>
+      </div>
+      <dl id="facts"></dl>
+      <div id="hostctl" style="display:none">
+        <h2>Host settings</h2>
+        <label class="set">Objectives to steal <b id="goals_v">4</b></label><input type="range" id="goals_n" min="3" max="10" value="4">
+        <label class="set"><span>Security guards <small>(3+ players)</small></span><input type="checkbox" id="guardok"></label>
+        <label class="set">Team split, 13+ players <select id="split"><option value="random">Random</option><option value="2s">2 snipers, 1 guard</option><option value="1s">1 sniper, 2 guards</option></select></label>
+        <button id="start" class="main">Start round</button>
+      </div>
+      <div id="waiting" class="hint">Waiting for the host to start the round…</div>
+    </section>
+  </div>
+</div>
+<div id="volbox"><label class="vol">Music <input type="range" data-vol="music" min="0" max="100"></label>
+<label class="vol">Ambience (helicopter, crowd) <input type="range" data-vol="amb" min="0" max="100"></label></div>
+<div id="err" style="color:#ff9b9b;margin-top:8px"></div>
+</div></div>
+<script src="vendor/three.min.js"></script>
+<script src="vendor/mqtt.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/settings.js"></script>
+<script src="js/level.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/characters.js"></script>
+<script src="js/modes/original/guard.js"></script>
+<script src="js/modes/original/rules.js"></script>
+<script src="js/modes/escape/escape.js"></script>
+<script src="js/network.js"></script>
+<script src="js/lobby.js"></script>
+<script src="js/client.js"></script>
+<script src="js/controls.js"></script>
+<script src="js/main.js"></script>
+<script src="js/testing.js"></script>
+</body>
+</html>
