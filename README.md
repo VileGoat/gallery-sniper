@@ -14,16 +14,6 @@ A 3D browser game for 2 to 16 players. Snipers in helicopters hunt spies hiding 
 
 Everyone else is a spy.
 
-## Put it online (free, GitHub Pages)
-1. Create a GitHub repository and upload everything in this folder, keeping the folders.
-2. In the repository: Settings > Pages > Source: "Deploy from a branch", branch `main`, folder `/ (root)`.
-3. Share the link GitHub shows. One player creates a room, the others join with the code.
-
-GitHub Pages only hosts files, so online play goes through free public relay servers.
-
-## Testing
-Open `test.html` for a solo sandbox: pick a role, map size and objectives, add fake spies, and use shortcuts. Leave out `test.html` and `js/testing.js` if you do not want visitors to use it.
-
 ## Run your own back end (optional)
     cd server
     npm install
