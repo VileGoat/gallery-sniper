@@ -47,7 +47,7 @@ function makeChar(id,look){
   else part(.57,.08,.32,0x1a1a1a,0,.77,0);                                          // belt
   if(female) part(.18,.08,.02,0xd9a87e,0,1.36,.14);                                 // neckline
   else { part(.2,.09,.02,0xf4f4f4,0,1.34,.155); part(.07,.34,.02,pants,0,1.13,.158); }  // collar and tie
-  for(const x of [-.14,.14]) part(female?.18:.22,.09,.3,female?shirt:0x151515,x,.045,.05);   // shoes
+  for(const leg of legs) part(female?.18:.22,.09,.3,female?shirt:0x151515,0,-.705,.05,leg);   // shoes, part of the leg so they step with it
   // extras
   if(extra===1){ const c=female?SKIRTS[color%6]:pants; part(female?.56:.42,.06,female?.56:.42,c,0,1.84,0); part(.3,.16,.3,c,0,1.93,0); }
   if(extra===2){ if(female){ part(.13,.13,.2,hairC,0,1.72,-.29); part(.11,.34,.11,hairC,0,1.52,-.36); }

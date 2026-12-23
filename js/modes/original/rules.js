@@ -26,7 +26,7 @@ function scoreboard(){
 }
 function startRound(snipers,guards,goals,seed){
   const spies=[...players.keys()].filter(i=>!snipers.includes(i)&&!guards.includes(i));
-  const map={seed:seed||Math.random()*1e9|0,goals,players:players.size};
+  const map={seed:seed||Math.random()*1e9|0,goals,players:players.size,must:practice&&startRound.must||''};
   buildMap(map);
   G={stats:{},map,snipers,guards,ammo:Object.fromEntries(snipers.map(i=>[i,BULLETS])),out:new Set(),dots:{},time:ROUND,taken:ITEMS.map(()=>0),over:null,ents:new Map(),count:spies.length};
   // visitors copy each spy's exact look a few times, so no spy stands out; the rest are random, half of them women

@@ -82,7 +82,7 @@ function slab(l,f){
 
 let builtKey='';
 function buildMap(cfg){
-  const key=cfg.seed+','+cfg.goals+','+cfg.players; if(key===builtKey)return; builtKey=key;
+  const key=cfg.seed+','+cfg.goals+','+cfg.players+','+(cfg.must||''); if(key===builtKey)return; builtKey=key;
   generateLevel(cfg); clearWorld(); solids=[]; world=new THREE.Group(); scene.add(world);
   floors=[...Array(FLOORS)].map((_,l)=>{const f=new THREE.Group();f.position.y=l*H;world.add(f);return f;});
   textured(box(W*2,11.5,D*2,0x2a3350,0,-6,0,world),windows,Math.round(W*2/5),2,true);

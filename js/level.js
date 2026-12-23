@@ -20,7 +20,7 @@ function generateLevel(cfg){
   const rnd=seeded(cfg.seed), between=(a,b)=>a+rnd()*(b-a), shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rnd()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}return a;};
   const size=mapSize(cfg.goals,cfg.players); W=size.W; D=size.D; FLOORS=size.floors;
   ROUND=BASE_TIME+EXTRA_TIME*Math.max(0,cfg.goals-4);
-  CROWD=Math.min(90,Math.round(W*2*D*2*FLOORS/40));
+  CROWD=Math.min(72,Math.round(W*2*D*2*FLOORS/50));
   EXIT={x:0,z:D-.8}; WALLS=[]; ITEMS=[]; DECOR={rugs:[],plants:[],benches:[],statues:[],exhibits:[]};
 
   // stairs: ground to 1st on the left, 1st to 2nd on the right
@@ -42,6 +42,7 @@ function generateLevel(cfg){
 
   // loot: a few random kinds out of everything in the museum, plus decoys so the sniper cannot just watch the targets
   const kinds=['painting',...Object.keys(PIECES)], chosen=shuffle([...kinds]).slice(0,Math.min(cfg.goals,cfg.goals<7?3:4));
+  if(cfg.must&&!chosen.includes(cfg.must)) chosen[0]=cfg.must;      // the testing page can ask for one kind
   const want=Object.fromEntries(chosen.map(k=>[k,1]));
   for(let left=cfg.goals-chosen.length;left>0;){ const open_=chosen.filter(k=>!BIG.includes(k)||want[k]<2);
     const k=open_.length?open_[rnd()*open_.length|0]:'painting'; if(!chosen.includes(k))chosen.push(k); want[k]=(want[k]||0)+1; left--; }

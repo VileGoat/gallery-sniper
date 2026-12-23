@@ -1,6 +1,6 @@
 // Testing page only (test.html): a solo sandbox. The real game (index.html) does not load this file.
 "use strict";
-const T={role:'spy',players:6,goals:4,seed:'',move:true,noEnd:true,ammo:true,noGlow:false,showSpies:false,strikes:true,timer:false};
+const T={role:'spy',players:6,goals:4,seed:'',move:true,noEnd:true,ammo:true,noGlow:false,target:'',showSpies:false,strikes:true,timer:false};
 try{Object.assign(T,JSON.parse(localStorage.getItem('gs-test')||'{}'));}catch(e){}
 const saveT=()=>{try{localStorage.setItem('gs-test',JSON.stringify(T));}catch(e){}};
 
@@ -13,6 +13,7 @@ panel.innerHTML=`<style>
 <label>Play as<select data-k="role"><option>spy</option><option>sniper</option><option>guard</option></select></label>
 <label>Players (map size)<input type="number" data-k="players" min="1" max="16"></label>
 <label>Objectives<input type="number" data-k="goals" min="3" max="10"></label>
+<label>Must include<select data-k="target"><option value="">random</option>${Object.entries(KINDS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label>
 <label>Map number<input type="number" data-k="seed" placeholder="random"></label>
 <button id="tgo" class="main">Start / restart</button>
 <label>Fake spies walk<input type="checkbox" data-k="move"></label>
@@ -39,7 +40,7 @@ function testRound(){
   players.set('me',{name:myName(),outfit});
   const total=clamp(T.players,1,MAX_PLAYERS);
   for(let i=1;i<total;i++) players.set('bot'+i,{name:'Fake spy '+i,outfit:randomLook(i%2)});
-  closeMenu(); startRound(T.role==='sniper'?['me']:[], T.role==='guard'?['me']:[], clamp(T.goals,3,10), +T.seed||0);
+  startRound.must=T.target; closeMenu(); startRound(T.role==='sniper'?['me']:[], T.role==='guard'?['me']:[], clamp(T.goals,3,10), +T.seed||0);
   jailRoom.visible=true; hasGuard=true;      // the cell is always there for testing
 }
 practiceRound=testRound;                      // "Restart practice" in the P menu uses the lab settings
@@ -62,7 +63,7 @@ hostStep=dt=>{
 // teleport and shortcut buttons
 function warp(x,z,y){ if(!me||role==='sniper'){flashT=2;flashText='Start as a spy or guard first';return;} Object.assign(me,{x,z,y,jail:false}); const e=G.ents.get('me'); Object.assign(e,{x,z,y,tx:x,ty:y,tz:z,jail:false}); }   // teleporting also releases you
 let lootAt=0;
-$('titem').onclick=()=>{ if(!G)return; const left=ITEMS.filter((p,i)=>canTake(G.taken,i)); if(!left.length)return; const p=left[lootAt++%left.length];
+$('titem').onclick=()=>{ if(!G)return; const all=ITEMS.filter((p,i)=>canTake(G.taken,i)), wanted=all.filter(p=>p.type===T.target), left=wanted.length?wanted:all; if(!left.length)return; const p=left[lootAt++%left.length];
   const s=p.type==='painting'?stand(p):[[1,0],[-1,0],[0,1],[0,-1]].map(([a,b])=>({x:p.x+a*(p.w/2+.6),z:p.z+b*(p.d/2+.6)})).find(q=>!blocked(q.x,q.z,p.l))||p; warp(s.x,s.z,p.l*H); };
 $('tdoor').onclick=()=>warp(DOOR.x,DOOR.z,0);
 $('texit').onclick=()=>warp(EXIT.x,EXIT.z,0);
