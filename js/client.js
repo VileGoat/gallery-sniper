@@ -41,6 +41,7 @@ function onMsg(m){
   else if(m.t==='arrest'){ flashT=2.5; flashText=m.id===myId?'The guard caught you!':m.by===myId?(m.ok?'Spy arrested!':'Just a visitor.'):m.ok?'A spy was arrested':'';
     if(m.by===myId){coolFor=m.wait;coolLeft=m.wait;strikes=m.fails;} if(m.ok)SFX.down(); }
   else if(m.t==='freed'){ flashT=2.5; flashText='The prisoners were set free!'; SFX.took(); }
+  else if(m.t==='alarm'){ playAlarm(); flashT=3.5; flashText=m.id===myId?say('ALARM! Let go of E, then hold it again to take it.','ALARM! Let go, then hold ✋ again to take it.'):'An alarm is going off!'; }
   else if(m.t==='took'){ if(role==='spy')SFX.took(); }
   else if(m.t==='shot'){ SFX.shot(); if(m.spy)SFX.down(); if(m.by===myId)SFX.reload();flashT=1.5;flashText=m.spy?'SPY DOWN':'Shot fired... missed a spy';}
   else if(m.t==='over'){

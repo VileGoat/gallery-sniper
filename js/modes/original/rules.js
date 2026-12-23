@@ -28,7 +28,7 @@ function startRound(snipers,guards,goals,seed){
   const spies=[...players.keys()].filter(i=>!snipers.includes(i)&&!guards.includes(i));
   const map={seed:seed||Math.random()*1e9|0,goals,players:players.size,must:practice&&startRound.must||''};
   buildMap(map);
-  G={stats:{},map,snipers,guards,ammo:Object.fromEntries(snipers.map(i=>[i,BULLETS])),out:new Set(),dots:{},time:ROUND,taken:ITEMS.map(()=>0),over:null,ents:new Map(),count:spies.length};
+  G={stats:{},map,snipers,guards,ammo:Object.fromEntries(snipers.map(i=>[i,BULLETS])),out:new Set(),dots:{},time:ROUND,taken:ITEMS.map(()=>0),tripped:ITEMS.map(()=>0),over:null,ents:new Map(),count:spies.length};
   // visitors copy each spy's exact look a few times, so no spy stands out; the rest are random, half of them women
   const copies=[...new Set(spies.map(i=>players.get(i).outfit))], cloned=Math.min(copies.length*5,Math.round(CROWD*.6));
   for(let n=0;n<CROWD;n++){const l=n%FLOORS,s=spot(l);
@@ -77,7 +77,10 @@ function hostStep(dt){
     if(e.searched){e.prog=0;e.art=-1;e.rescue=0;continue;}
     rescueStep(e,dt);
     const i=itemNear(G.taken,e);
-    if(e.holding&&i>=0){ if(e.art!==i){e.art=i;e.prog=0;} e.prog+=dt; if(e.prog>=STEAL){G.taken[i]=1;stat(e.id).stolen++;e.prog=0;e.art=-1;broadcast({t:'took'});} }
+    if(!e.holding)e.startled=false;
+    if(e.holding&&i>=0&&BIG_LOOT.includes(ITEMS[i].type)&&!G.tripped[i]){      // first touch: the alarm goes off
+      G.tripped[i]=1; e.startled=true; broadcast({t:'alarm',id:e.id}); }
+    if(e.holding&&i>=0&&!e.startled){ if(e.art!==i){e.art=i;e.prog=0;} e.prog+=dt; if(e.prog>=STEAL){G.taken[i]=1;stat(e.id).stolen++;e.prog=0;e.art=-1;broadcast({t:'took'});} }
     else {e.prog=0;e.art=-1;}
     if(allTaken(G.taken)&&lvl(e.y)===0&&Math.hypot(e.x-EXIT.x,e.z-EXIT.z)<1.2&&!e.gone) (G.escaped=e.id,end('spies','A spy escaped with the loot.'));
   }

@@ -111,3 +111,4 @@ body.touch #msg{top:138px;bottom:auto;font-size:13px;padding:6px 12px;white-spac
 body.touch #msg.over{top:30%;font-size:18px;width:min(520px,86vw)}
 body.touch #cool{top:200px;bottom:auto;width:190px}
 @media(orientation:landscape){ body.touch #msg{top:48px;max-width:44vw} body.touch #cool{top:auto;bottom:10px} body.touch #msg.over{top:26%;max-width:86vw} }
+#goals small{display:block;font-size:10px;letter-spacing:1px;text-transform:uppercase;color:#ffd166}

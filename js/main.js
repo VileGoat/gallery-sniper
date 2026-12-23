@@ -64,7 +64,8 @@ function hud(){
   if(!sniper&&!guard&&!m&&me&&me.jail) m='You are locked up. A free spy can get you out at the red door.';
   if(!sniper&&!guard&&!m&&me&&!me.dead&&hasGuard&&lvl(me.y)===0&&Math.hypot(me.x-DOOR.x,me.z-DOOR.z)<1.4&&[...chars.values()].some(c=>c.jail&&!c.dead)) m=say('Hold E to free the prisoners','Hold the ✋ button to free the prisoners');
   if(!sniper&&!guard&&!m&&me){ const p=ITEMS[itemNear(V.taken,me)]; m=me.dead?'You are out. Watch your team.':me.glow?'You are glowing! Move away from this spot.':idleIn?`Move! You start glowing in ${idleIn}s`:done?'Get to the green exit on the ground floor!':p?say('Hold E to steal the ','Hold ✋ to steal the ')+KINDS[p.type].toLowerCase():TOUCH||locked()?'':'Click once to look around with the mouse'; }
-  const goals=Object.keys(NEEDS).filter(k=>NEEDS[k]).map(k=>{const n=count(V.taken,k);return `<div class="${n>=NEEDS[k]?'done':''}">${ICONS[k]} ${KINDS[k]} <b>${n}/${NEEDS[k]}</b>${n>=NEEDS[k]?' ✓':''}</div>`;}).join('');
+  const line=k=>{const n=count(V.taken,k);return `<div class="${n>=NEEDS[k]?'done':''}">${ICONS[k]} ${KINDS[k]} <b>${n}/${NEEDS[k]}</b>${n>=NEEDS[k]?' ✓':''}</div>`;};
+  const goals=[['Big loot 🔔',true],['Small loot',false]].map(([title,big])=>{const ks=Object.keys(NEEDS).filter(k=>NEEDS[k]&&BIG_LOOT.includes(k)===big); return ks.length?`<small>${title}</small>`+ks.map(line).join(''):'';}).join('');
   const bullets=n=>Array.from({length:BULLETS},(_,i)=>`<i class="${i<n?'':'used'}"></i>`).join('');
   const ammo=sniper?bullets(V.ammo[myId]||0):Object.values(V.ammo).map(n=>`<div>${bullets(n)}</div>`).join('')||'-';
   const K=(k,d)=>`<div><kbd>${k}</kbd> ${d}</div>`;

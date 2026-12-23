@@ -1,4 +1,4 @@
-// Sound effects and menu music (generated in the browser), plus the recorded crowd noise.
+// Sound effects and menu music (generated in the browser), plus the recorded crowd noise and alarm.
 "use strict";
 /* ---------- sound effects (generated) ---------- */
 let ac=null, out=null, noiseBuf=null, muted=false, hum=null, musicBus=null, ambBus=null;
@@ -47,6 +47,13 @@ setInterval(()=>{
   if(on&&crowd.paused) crowd.play().catch(()=>{});
   else if(!on&&!crowd.paused) crowd.pause();
 },100);
+
+/* ---------- the alarm on big loot: everyone hears it ---------- */
+const alarm=new Audio('sounds/alarm.mp3'); alarm.preload='auto';
+function playAlarm(){ if(muted)return; alarm.currentTime=0; alarm.volume=.9; alarm.play().catch(()=>{}); }
+// phones only let a sound play later if it was started once by a touch
+addEventListener('pointerdown',function unlock(){ removeEventListener('pointerdown',unlock,true); alarm.muted=true;
+  alarm.play().then(()=>{alarm.pause();alarm.currentTime=0;alarm.muted=false;},()=>{alarm.muted=false;}); },true);
 
 /* ---------- menu music: a slow, sneaky loop ---------- */
 const CHORDS=[[57,60,64],[53,57,60],[50,53,57],[52,56,59]];       // Am F Dm E

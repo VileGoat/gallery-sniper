@@ -5,7 +5,9 @@ let WALLS=[], ITEMS=[], RAMPS=[], NEEDS={}, DECOR={}, EXIT={x:0,z:13.2};
 const PI=Math.PI;
 // floor space each museum piece needs: [width, depth]
 const PIECES={trophy:[.7,.7],ring:[.7,.7],dino:[4.6,1.8],sarcophagus:[2.6,1.3],knight:[.9,.9],vase:[.9,.9],globe:[1.1,1.1],column:[.9,.9],head:[1.2,1.2],fossils:[1.8,.9]};
-const BIG=['dino','sarcophagus'];
+const HUGE=['dino','sarcophagus'];      // take up so much room that a round needs at most 2
+// big loot has an alarm; everything else is small loot
+const BIG_LOOT=['dino','sarcophagus','knight','column','head'];
 const wall=(x,z,w,d,l,kind='solid')=>WALLS.push({x,z,w,d,l,kind});
 
 function seeded(a){ return ()=>{ a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
@@ -20,7 +22,7 @@ function generateLevel(cfg){
   const rnd=seeded(cfg.seed), between=(a,b)=>a+rnd()*(b-a), shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rnd()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}return a;};
   const size=mapSize(cfg.goals,cfg.players); W=size.W; D=size.D; FLOORS=size.floors;
   ROUND=BASE_TIME+EXTRA_TIME*Math.max(0,cfg.goals-4);
-  CROWD=Math.min(72,Math.round(W*2*D*2*FLOORS/50));
+  CROWD=Math.min(65,Math.round(W*2*D*2*FLOORS/55.5));
   EXIT={x:0,z:D-.8}; WALLS=[]; ITEMS=[]; DECOR={rugs:[],plants:[],benches:[],statues:[],exhibits:[]};
 
   // stairs: ground to 1st on the left, 1st to 2nd on the right
@@ -43,8 +45,9 @@ function generateLevel(cfg){
   // loot: a few random kinds out of everything in the museum, plus decoys so the sniper cannot just watch the targets
   const kinds=['painting',...Object.keys(PIECES)], chosen=shuffle([...kinds]).slice(0,Math.min(cfg.goals,cfg.goals<7?3:4));
   if(cfg.must&&!chosen.includes(cfg.must)) chosen[0]=cfg.must;      // the testing page can ask for one kind
+  if(!chosen.some(k=>BIG_LOOT.includes(k))){ const big=BIG_LOOT[rnd()*BIG_LOOT.length|0]; chosen[chosen[0]===cfg.must?1:0]=big; }   // always one big one
   const want=Object.fromEntries(chosen.map(k=>[k,1]));
-  for(let left=cfg.goals-chosen.length;left>0;){ const open_=chosen.filter(k=>!BIG.includes(k)||want[k]<2);
+  for(let left=cfg.goals-chosen.length;left>0;){ const open_=chosen.filter(k=>!HUGE.includes(k)||want[k]<2);
     const k=open_.length?open_[rnd()*open_.length|0]:'painting'; if(!chosen.includes(k))chosen.push(k); want[k]=(want[k]||0)+1; left--; }
   const faces=shuffle(WALLS.filter(w=>w.kind==='wall').flatMap(w=>[-1,1].map(s=>w.w>w.d?{x:w.x,z:w.z+s*.17,l:w.l,ry:s>0?0:PI}:{x:w.x+s*.17,z:w.z,l:w.l,ry:s>0?PI/2:-PI/2})));
   NEEDS={};
@@ -54,12 +57,13 @@ function generateLevel(cfg){
     const [w,d]=PIECES[type];
     for(const gap of [1.3,.9]) for(let t=0;t<FLOORS;t++){ const l=(floor+t)%FLOORS, o=place(l,w,d,gap);
       if(o){ floor=l+1; ITEMS.push({type,x:o.x,z:o.z,l,w,d}); wall(o.x,o.z,w,d,l); return type; } }
-    return type==='vase'?null:addItem('vase');      // no room for something this big: take something small instead
+    // no room for something this big: a knight instead of a big piece, a vase instead of a small one
+    return type==='vase'?null:addItem(BIG_LOOT.includes(type)&&type!=='knight'?'knight':'vase');
   };
-  const order=[...chosen].sort((a,b)=>PIECES[b]?.[0]-PIECES[a]?.[0]||0);      // biggest first, while there is room
-  for(const type of [...order.filter(k=>BIG.includes(k)),...order.filter(k=>!BIG.includes(k))]){
+  const rank=k=>HUGE.includes(k)?0:BIG_LOOT.includes(k)?1:2;
+  for(const type of [...chosen].sort((a,b)=>rank(a)-rank(b))){      // biggest first, while there is room
     for(let i=0;i<want[type];i++){ const got=addItem(type); if(got) NEEDS[got]=(NEEDS[got]||0)+1; }
-    for(let i=0;i<(BIG.includes(type)?1:Math.max(1,Math.round(want[type]*.6)));i++) addItem(type);
+    for(let i=0;i<(HUGE.includes(type)?1:Math.max(1,Math.round(want[type]*.6)));i++) addItem(type);
   }
 
   // decoration
