@@ -20,7 +20,7 @@ const sure=(id,fn)=>$(id).onclick=()=>{const b=$(id); if(!b.dataset.sure){b.data
 $('mbtn').onclick=()=>{$('mbtn').blur();menuOpen?closeMenu():openMenu();};
 $('resume').onclick=()=>{$('resume').blur();closeMenu();};
 sure('giveup',()=>toHost({t:'giveup'}));
-sure('leave',()=>location.reload());
+sure('leave',()=>goHome());
 sure('endround',()=>{ if(practice) practiceRound(G.snipers.length>0); else {G=null;broadcast({t:'abort'});} });
 function toggleScope(){
   if(!playing||role!=='sniper'||overText||spectating())return; scoped=!scoped; zoom=1; SFX.scope();

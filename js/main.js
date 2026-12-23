@@ -100,6 +100,7 @@ function netInfo(now){
 function frame(now){
   requestAnimationFrame(frame); netInfo(now);
   const dt=Math.min(.1,(now-last)/1000); last=now; flashT-=dt; coolLeft-=dt; fire.cd=(fire.cd||0)-dt;
+  updateLamps(dt);
   if(playing){
     const watch=spectating(); watch?updateSpectator(dt):role==='sniper'?updateSniper(dt):updateSpy(dt);
     const above=role==='sniper'&&!watch||watch&&!specI;

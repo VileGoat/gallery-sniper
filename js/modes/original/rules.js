@@ -79,7 +79,7 @@ function hostStep(dt){
     const i=itemNear(G.taken,e);
     if(!e.holding)e.startled=false;
     if(e.holding&&i>=0&&BIG_LOOT.includes(ITEMS[i].type)&&!G.tripped[i]){      // first touch: the alarm goes off
-      G.tripped[i]=1; e.startled=true; broadcast({t:'alarm',id:e.id}); }
+      G.tripped[i]=1; e.startled=true; broadcast({t:'alarm',id:e.id,i}); }
     if(e.holding&&i>=0&&!e.startled){ if(e.art!==i){e.art=i;e.prog=0;} e.prog+=dt; if(e.prog>=STEAL){G.taken[i]=1;stat(e.id).stolen++;e.prog=0;e.art=-1;broadcast({t:'took'});} }
     else {e.prog=0;e.art=-1;}
     if(allTaken(G.taken)&&lvl(e.y)===0&&Math.hypot(e.x-EXIT.x,e.z-EXIT.z)<1.2&&!e.gone) (G.escaped=e.id,end('spies','A spy escaped with the loot.'));

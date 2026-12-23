@@ -16,6 +16,10 @@ const server = http.createServer((req, res) => {
     res.writeHead(200, { 'Content-Type': 'text/javascript' });
     return res.end("window.RELAY_URL=(location.protocol==='https:'?'wss://':'ws://')+location.host+'/mqtt';");
   }
+  if (/^\/[A-Za-z0-9]{5}\/?$/.test(url)) {                 // a room link, handled the same way as on GitHub Pages
+    res.writeHead(404, { 'Content-Type': 'text/html' });
+    return res.end(fs.readFileSync(path.join(ROOT, '404.html')));
+  }
   const name = url === '/' ? 'index.html' : url.slice(1);
   if (!/^(index\.html|test\.html|(css|js|vendor|sounds)(\/[\w-]+)*\/[\w-]+(\.[\w-]+)+)$/.test(name)) { res.writeHead(404); return res.end('Not found'); }
   fs.readFile(path.join(ROOT, name), (err, data) => {

@@ -9,6 +9,12 @@ function broadcast(m){ if(!practice) send(m); onMsg(m); }
 function toHost(m){ if(isHost) fromClient(myId,m); else send({...m,from:myId}); }
 const active=()=>[...players].filter(([,p])=>!p.gone);
 let guardAllowed=false;
+// every room has its own address: .../gallery-sniper/ABCDE
+const HOME=location.pathname.replace(/[^/]*$/,''), WEB=location.protocol.startsWith('http');
+const QUERY=(()=>{const p=new URLSearchParams(location.search); p.delete('room'); const s=p.toString(); return s?'?'+s:'';})();
+const roomLink=code=>location.origin+HOME+code+QUERY;
+function showRoomInAddress(code){ if(WEB&&!practice) history.replaceState(null,'',HOME+code+QUERY); }
+function goHome(){ if(WEB) history.replaceState(null,'',HOME+QUERY); location.reload(); }
 let goalCount=4, splitChoice='random';
 function roster(){ broadcast({t:'roster',list:active().map(([id,p])=>[id,p.name,p.outfit,p.want||'spy',p.ping||0]),guard:guardAllowed,goals:goalCount,split:splitChoice}); }
 function leftGame(id){
@@ -97,4 +103,4 @@ function netTick(){
   if(isHost){ for(const [id,p] of players) if(id!==myId&&!p.gone&&beat-p.seen>10000) leftGame(id); roster(); }
   else { send({t:'ping',from:myId,ts:beat,rtt:ping}); if($('lobby').style.display==='block'&&beat-net.last>15000) hostLost(); }
 }
-function hostLost(){ if(hostLost.done)return; hostLost.done=true; alert('Lost connection to the host.'); location.reload(); }
+function hostLost(){ if(hostLost.done)return; hostLost.done=true; alert('Lost connection to the host.'); goHome(); }

@@ -51,9 +51,11 @@ setInterval(()=>{
 /* ---------- the alarm on big loot: everyone hears it ---------- */
 const alarm=new Audio('sounds/alarm.mp3'); alarm.preload='auto';
 function playAlarm(){ if(muted)return; alarm.currentTime=0; alarm.volume=.9; alarm.play().catch(()=>{}); }
-// phones only let a sound play later if it was started once by a touch
-addEventListener('pointerdown',function unlock(){ removeEventListener('pointerdown',unlock,true); alarm.muted=true;
-  alarm.play().then(()=>{alarm.pause();alarm.currentTime=0;alarm.muted=false;},()=>{alarm.muted=false;}); },true);
+// browsers only let a sound play later if it was first started by a tap or key press
+const unlockOn=['pointerup','click','keydown'];
+function unlockAlarm(){ if(!alarm.paused)return; alarm.muted=true;
+  alarm.play().then(()=>{alarm.pause();alarm.currentTime=0;alarm.muted=false; unlockOn.forEach(t=>removeEventListener(t,unlockAlarm,true));},()=>{alarm.muted=false;}); }
+unlockOn.forEach(t=>addEventListener(t,unlockAlarm,true));
 
 /* ---------- menu music: a slow, sneaky loop ---------- */
 const CHORDS=[[57,60,64],[53,57,60],[50,53,57],[52,56,59]];       // Am F Dm E

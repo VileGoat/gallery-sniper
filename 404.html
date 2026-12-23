@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Gallery Sniper</title></head>
+<body style="background:#0f1526;color:#fff;font-family:system-ui;text-align:center;padding:40px">
+<p id="msg">Page not found.</p>
+<script>
+// GitHub Pages has no real page at /gallery-sniper/ABCDE, so it shows this one, which opens the game with that room code.
+const m=location.pathname.match(/^(.*\/)([A-Za-z0-9]{5})\/?$/);
+if(m){ const q=new URLSearchParams(location.search); q.set('room',m[2].toUpperCase()); document.getElementById('msg').textContent='Opening the room…'; location.replace(m[1]+'?'+q); }
+</script>
+</body></html>

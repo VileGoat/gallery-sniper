@@ -1,6 +1,6 @@
 // Menu, lobby, outfits, role choice and the rules screen.
 "use strict";
-function lobby(code){$('home').style.display='none';$('lobby').style.display='block';$('rc').textContent=code;document.querySelector('#menu .card').classList.add('wide');}
+function lobby(code){showRoomInAddress(code);$('home').style.display='none';$('lobby').style.display='block';$('rc').textContent=code;document.querySelector('#menu .card').classList.add('wide');}
 $('start').onclick=()=>{
   for(const [id,p] of players) if(p.gone) players.delete(id);
   if(players.size<2){$('err').textContent='You need at least 2 players.';return;} $('err').textContent='';
@@ -34,7 +34,7 @@ function showSetup(m){
   $('waiting').style.display=isHost?'none':'';
   $('start').disabled=n<2; $('start').textContent=n<2?'Waiting for a second player…':'Start round';
 }
-$('copy').onclick=()=>{ const text=`Play Gallery Sniper with me: ${location.href.split(/[?#]/)[0]}  Room code: ${$('rc').textContent}`;
+$('copy').onclick=()=>{ const code=$('rc').textContent, text=WEB?`Play Gallery Sniper with me: ${roomLink(code)}`:`Play Gallery Sniper with me. Room code: ${code}`;
   const done=ok=>{$('copy').textContent=ok?'Copied ✓':'Copy failed';setTimeout(()=>$('copy').textContent='Copy invite',1500);};
   navigator.clipboard?navigator.clipboard.writeText(text).then(()=>done(true),()=>done(false)):done(false); };
 for(const b of document.querySelectorAll('.howbtn')) b.onclick=()=>{b.blur();$('how').style.display='flex';};
@@ -87,3 +87,12 @@ setInterval(()=>{ if($('home').style.display==='none'||playing)return; model.g.r
 
 $('gfx').value=gfx;
 $('gfx').onchange=()=>{ gfx=$('gfx').value; ratio=startRatio(); try{localStorage.setItem('gs-gfx',gfx);}catch(e){} sharpness(); resize(); $('gfx').blur(); };
+
+// opened through a room link: fill in the code, so joining is one press
+const invited=(new URLSearchParams(location.search).get('room')||'').toUpperCase();
+if(/^[A-Z0-9]{5}$/.test(invited)){
+  $('code').value=invited; $('join').classList.add('main'); $('host').classList.remove('main');
+  const note=document.createElement('div'); note.textContent=`You are invited to room ${invited}. Check your name, then press Join room.`;
+  note.style.cssText='color:#ffd166;margin:8px 0'; $('host').parentNode.before(note);
+  showRoomInAddress(invited);
+}
