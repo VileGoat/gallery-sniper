@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Gallery Sniper testing</title>
 <link rel="stylesheet" href="css/style.css">
 </head>
@@ -16,9 +16,10 @@
 <div id="results"><div class="card"><h1 id="rtitle"></h1><div class="sub" id="rwhy"></div><div id="rtables"></div><button id="rback" class="main">Back to lobby</button></div></div>
 <div id="how"><div class="card">
   <h1>How to play</h1><div class="sub">One team steals. One team hunts.</div>
-  <div class="rule spy"><h3>🕵️ Spies</h3><ul><li>Blend in with the visitors. Some wear your outfit.</li><li>Steal every object on your list by holding <kbd>E</kbd> next to it.</li><li>Then any one spy reaching the green exit on the ground floor wins it for the team.</li><li>Staying in one spot for 20 seconds makes you glow.</li><li>Free locked-up teammates by holding <kbd>E</kbd> at the red door.</li></ul><p><kbd>W A S D</kbd> walk · mouse or <kbd>Q R</kbd> camera</p></div>
+  <div class="rule spy"><h3>🕵️ Spies</h3><ul><li>Blend in with the visitors. Some wear your outfit.</li><li>Steal every object on your list by holding <kbd>E</kbd> next to it. The list is different each round: paintings, rings, even a dinosaur skeleton.</li><li>Then any one spy reaching the green exit on the ground floor wins it for the team.</li><li>Staying in one spot for 20 seconds makes you glow.</li><li>Free locked-up teammates by holding <kbd>E</kbd> at the red door.</li></ul><p><kbd>W A S D</kbd> walk · mouse or <kbd>Q R</kbd> camera</p></div>
   <div class="rule snp"><h3>🎯 Snipers</h3><ul><li>Circle the building and find the spies. The red dot shows them where you aim.</li><li>You have 5 bullets. A miss or a visitor costs one; hitting a spy costs nothing.</li></ul><p><kbd>A D</kbd> circle · <kbd>W S</kbd> height · right-click or <kbd>Shift</kbd> scope · click to fire · <kbd>Space</kbd> or mouse wheel zooms</p></div>
   <div class="rule grd"><h3>👮 Guards (optional)</h3><ul><li>Search a suspect. The search takes 3 seconds and spies go to the holding cell.</li><li>3 wrong searches in a row and you can no longer arrest.</li></ul><p><kbd>F</kbd> or click to search</p></div>
+  <div class="rule"><h3>📱 On a phone or tablet</h3><ul><li>Left thumb walks, drag the picture to look, pinch to zoom.</li><li>Hold ✋ to steal or free. Guards tap 🔍.</li><li>Snipers drag to circle, tap 🔭, drag to aim, tap 💥.</li></ul></div>
   <div class="rule"><h3>👀 Out of the round?</h3><ul><li>Click or press <kbd>Space</kbd> to watch from above or follow players. Don't give away spies over voice chat.</li></ul></div>
   <div class="rule"><h3>🏁 Winning</h3><ul><li><b>Spies win</b> by escaping with the loot, or when the snipers are out of bullets and every guard is out of searches.</li><li><b>Snipers and guards win</b> when no spy is left free, or time runs out.</li></ul></div>
   <div class="hint"><kbd>P</kbd> menu · <kbd>M</kbd> mute · <kbd>Esc</kbd> free the mouse</div>
@@ -88,6 +89,7 @@
 <script src="js/lobby.js"></script>
 <script src="js/client.js"></script>
 <script src="js/controls.js"></script>
+<script src="js/touch.js"></script>
 <script src="js/main.js"></script>
 <script src="js/testing.js"></script>
 </body>

@@ -1,11 +1,15 @@
 // Cameras, on-screen info and the main loop.
 "use strict";
 const axis=(a,b,c,d)=>(keys[a]||keys[c]?1:0)-(keys[b]||keys[d]?1:0);
+let camDist=8.5;
+// an upright phone is narrow, so widen the view to keep the sides on screen
+const wide=f=>cam.aspect<1?Math.min(95,2*Math.atan(Math.tan(f*PI/360)/Math.pow(cam.aspect,.8))*180/PI):f;
+const say=(computer,phone)=>TOUCH?phone:computer;
 function updateSniper(dt){
   const R=55*W/19;
   orbit+=axis('KeyD','KeyA','ArrowRight','ArrowLeft')*dt*.6; height=Math.max(3,Math.min(34+(FLOORS-2)*8,height+axis('KeyW','KeyS','ArrowUp','ArrowDown')*dt*8));
   cam.position.set(Math.sin(orbit)*R,height,Math.cos(orbit)*R);
-  const fov=scoped?8*55/R/zoom:FLOORS>2?54:48; if(cam.fov!==fov){cam.fov=fov;cam.updateProjectionMatrix();}
+  const fov=scoped?8*55/R/zoom/Math.min(1,cam.aspect):wide(FLOORS>2?54:48); if(cam.fov!==fov){cam.fov=fov;cam.updateProjectionMatrix();}
   if(scoped) cam.lookAt(cam.position.x+Math.sin(yaw)*Math.cos(pitch),cam.position.y+Math.sin(pitch),cam.position.z+Math.cos(yaw)*Math.cos(pitch));
   else cam.lookAt(0,1+(FLOORS-2)*H/2,0);
   floors.forEach(f=>f.visible=true); roof.visible=true;
@@ -19,7 +23,7 @@ function updateSpy(dt){
   camYaw+=axis('KeyQ','KeyR')*dt*2;
   const hold=role==='spy'&&!!keys.KeyE&&!me.dead&&!me.jail;
   if(!me.dead&&!overText&&!me.searching&&!me.searched){
-    let f=axis('KeyW','KeyS','ArrowUp','ArrowDown'), r=axis('KeyD','KeyA','ArrowRight','ArrowLeft');
+    let f=axis('KeyW','KeyS','ArrowUp','ArrowDown')||stick.f, r=axis('KeyD','KeyA','ArrowRight','ArrowLeft')||stick.r;
     if((f||r)&&!hold){const n=Math.hypot(f,r),s=Math.sin(camYaw),c=Math.cos(camYaw);
       const dx=(-s*f+c*r)/n, dz=(-c*f-s*r)/n; me.a=Math.atan2(dx,dz); const v=SPEED*(role==='guard'?1.2:1)*dt; if(me.jail){me.x+=dx*v;me.z+=dz*v;clampJail(me);} else move(me,dx*v,dz*v);}
     if(hold){const p=ITEMS[itemNear(V.taken,me)]; if(p)me.a=Math.atan2(p.x-me.x,p.z-me.z);}
@@ -32,10 +36,10 @@ function updateSpy(dt){
 function followCam(p){
   const st=rampAt(p); shown=st&&p.y>st.lo*H+1?st.lo+1:lvl(p.y);      // highest floor a player on foot can see
   floors.forEach((f,i)=>f.visible=i<=shown); roof.visible=false;
-  const d=8.5;
+  const d=camDist;
   cam.position.set(p.x+Math.sin(camYaw)*Math.cos(camPitch)*d, p.y+1+Math.sin(camPitch)*d, p.z+Math.cos(camYaw)*Math.cos(camPitch)*d);
   cam.lookAt(p.x,p.y+1,p.z);
-  if(cam.fov!==55){cam.fov=55;cam.updateProjectionMatrix();}
+  const fov=wide(55); if(cam.fov!==fov){cam.fov=fov;cam.updateProjectionMatrix();}
 }
 // out of the round? Watch from above, or follow anyone who is still in it
 const spectating=()=>playing&&!overText&&(role==='sniper'?!(V.ammo[myId]>0):!!(me&&me.dead));
@@ -48,7 +52,7 @@ function updateSpectator(dt){
 }
 function watchText(){
   const t=watchable()[specI-1];
-  return (t?`Watching ${names[t.id]||'a player'} (${readLook(t.look).color===GUARD_OUTFIT?'guard':'spy'})`:'You are out. Watching from above')+' · click or Space for the next view';
+  return (t?`Watching ${names[t.id]||'a player'} (${readLook(t.look).color===GUARD_OUTFIT?'guard':'spy'})`:'You are out. Watching from above')+say(' · click or Space for the next view',' · tap Next view to switch');
 }
 function hud(){
   const t=Math.max(0,V.time|0), done=allTaken(V.taken), sniper=role==='sniper';
@@ -56,12 +60,11 @@ function hud(){
   const guard=role==='guard';
   if(spectating()&&!m) m=watchText();
   if(sniper&&!m&&!(V.ammo[myId]>0)) m='Out of bullets. Watch your team.';
-  if(guard&&!m&&me) m=me.dead?'You are out. Watch your team.':strikes>=GUARD_STRIKES?'Three wrong searches. You can no longer arrest.':locked()?'Press F or click next to a suspect to arrest':'Click once to look around with the mouse';
+  if(guard&&!m&&me) m=me.dead?'You are out. Watch your team.':strikes>=GUARD_STRIKES?'Three wrong searches. You can no longer arrest.':TOUCH?'Stand next to a suspect and tap Search':locked()?'Press F or click next to a suspect to arrest':'Click once to look around with the mouse';
   if(!sniper&&!guard&&!m&&me&&me.jail) m='You are locked up. A free spy can get you out at the red door.';
-  if(!sniper&&!guard&&!m&&me&&!me.dead&&hasGuard&&lvl(me.y)===0&&Math.hypot(me.x-DOOR.x,me.z-DOOR.z)<1.4&&[...chars.values()].some(c=>c.jail&&!c.dead)) m='Hold E to free the prisoners';
-  if(!sniper&&!guard&&!m&&me){ const p=ITEMS[itemNear(V.taken,me)]; m=me.dead?'You are out. Watch your team.':me.glow?'You are glowing! Move away from this spot.':idleIn?`Move! You start glowing in ${idleIn}s`:done?'Get to the green exit on the ground floor!':p?'Hold E to steal the '+KINDS[p.type].toLowerCase():locked()?'':'Click once to look around with the mouse'; }
-  const icon={painting:'🖼️',trophy:'🏆',ring:'💍'};
-  const goals=Object.keys(NEEDS).filter(k=>NEEDS[k]).map(k=>{const n=count(V.taken,k);return `<div class="${n>=NEEDS[k]?'done':''}">${icon[k]} ${KINDS[k]} <b>${n}/${NEEDS[k]}</b>${n>=NEEDS[k]?' ✓':''}</div>`;}).join('');
+  if(!sniper&&!guard&&!m&&me&&!me.dead&&hasGuard&&lvl(me.y)===0&&Math.hypot(me.x-DOOR.x,me.z-DOOR.z)<1.4&&[...chars.values()].some(c=>c.jail&&!c.dead)) m=say('Hold E to free the prisoners','Hold the ✋ button to free the prisoners');
+  if(!sniper&&!guard&&!m&&me){ const p=ITEMS[itemNear(V.taken,me)]; m=me.dead?'You are out. Watch your team.':me.glow?'You are glowing! Move away from this spot.':idleIn?`Move! You start glowing in ${idleIn}s`:done?'Get to the green exit on the ground floor!':p?say('Hold E to steal the ','Hold ✋ to steal the ')+KINDS[p.type].toLowerCase():TOUCH||locked()?'':'Click once to look around with the mouse'; }
+  const goals=Object.keys(NEEDS).filter(k=>NEEDS[k]).map(k=>{const n=count(V.taken,k);return `<div class="${n>=NEEDS[k]?'done':''}">${ICONS[k]} ${KINDS[k]} <b>${n}/${NEEDS[k]}</b>${n>=NEEDS[k]?' ✓':''}</div>`;}).join('');
   const bullets=n=>Array.from({length:BULLETS},(_,i)=>`<i class="${i<n?'':'used'}"></i>`).join('');
   const ammo=sniper?bullets(V.ammo[myId]||0):Object.values(V.ammo).map(n=>`<div>${bullets(n)}</div>`).join('')||'-';
   const K=(k,d)=>`<div><kbd>${k}</kbd> ${d}</div>`;
@@ -70,7 +73,7 @@ function hud(){
     <div id="goals" class="panel"><div class="lbl" style="margin:0">${role!=='spy'?'Stolen so far':'Your targets'}</div>${goals}</div>
     <div id="ammo" class="panel"><div class="lbl" style="margin:0 0 4px">${sniper?'Your bullets':'Sniper bullets'}</div>${ammo}</div>
     <div id="keys" class="panel">${help}</div>`
-    +(guard&&me&&!me.dead&&!overText?`<div id="cool" class="panel">${me.searching?'Searching':coolLeft>0?'Arrest ready in '+Math.ceil(coolLeft)+'s':strikes>=GUARD_STRIKES?'No more arrests':'Arrest ready (F)'} · wrong ${strikes}/${GUARD_STRIKES}<div><i style="width:${me.searching?100:coolLeft>0?Math.round((1-coolLeft/coolFor)*100):100}%"></i></div></div>`:'');
+    +(guard&&me&&!me.dead&&!overText?`<div id="cool" class="panel">${me.searching?'Searching':coolLeft>0?'Arrest ready in '+Math.ceil(coolLeft)+'s':strikes>=GUARD_STRIKES?'No more arrests':say('Arrest ready (F)','Search ready')} · wrong ${strikes}/${GUARD_STRIKES}<div><i style="width:${me.searching?100:coolLeft>0?Math.round((1-coolLeft/coolFor)*100):100}%"></i></div></div>`:'');
   if(html!==hud.html){hud.html=html;$('hud').innerHTML=html;}
   const sec=V.time|0; if(!practice&&sec<=10&&sec>0&&sec!==hud.sec&&!overText){hud.sec=sec;SFX.tick();}
   $('msg').textContent=$('results').style.display==='flex'?'':m; $('msg').className=overText?'over':guard?'low':'';

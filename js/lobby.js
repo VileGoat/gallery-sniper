@@ -86,4 +86,4 @@ savePlayer(); showLook();
 setInterval(()=>{ if($('home').style.display==='none'||playing)return; model.g.rotation.y=Math.sin(performance.now()/1100)*1.1; preview.render(pScene,pCam); },33);
 
 $('gfx').value=gfx;
-$('gfx').onchange=()=>{ gfx=$('gfx').value; ratio=gfx==='fast'?.7:gfx==='nice'?sharpest():Math.min(devicePixelRatio,1.25); try{localStorage.setItem('gs-gfx',gfx);}catch(e){} sharpness(); resize(); $('gfx').blur(); };
+$('gfx').onchange=()=>{ gfx=$('gfx').value; ratio=startRatio(); try{localStorage.setItem('gs-gfx',gfx);}catch(e){} sharpness(); resize(); $('gfx').blur(); };

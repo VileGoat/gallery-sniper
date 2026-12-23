@@ -3,12 +3,13 @@
 const ray=new THREE.Raycaster();
 function aim(){
   ray.setFromCamera({x:0,y:0},cam); scene.updateMatrixWorld();
-  return ray.intersectObjects(solids.concat(hitMeshes),false)[0]||null;
+  return ray.intersectObjects(solids.filter(o=>o.parent.visible).concat(hitMeshes),false)[0]||null;
 }
 function fire(){ if(!playing||role!=='sniper'||!scoped||overText||fire.cd>0||!(V.ammo[myId]>0))return; fire.cd=1.2; const h=aim(); toHost({t:'shoot',id:h&&h.object.userData.id||null}); }
 let lockFailed=false, zoom=1;
+const stick={f:0,r:0};          // the on-screen joystick
 const locked=()=>document.pointerLockElement===renderer.domElement;
-function lock(){ if(locked()||!renderer.domElement.requestPointerLock)return; const p=renderer.domElement.requestPointerLock(); if(p&&p.catch)p.catch(()=>{}); }
+function lock(){ if(TOUCH||locked()||!renderer.domElement.requestPointerLock)return; const p=renderer.domElement.requestPointerLock(); if(p&&p.catch)p.catch(()=>{}); }
 document.addEventListener('pointerlockerror',()=>lockFailed=true);
 let menuOpen=false;
 function openMenu(){ if(!playing)return; menuOpen=true; scoped=false; for(const k in keys)keys[k]=false; document.exitPointerLock&&document.exitPointerLock();
@@ -29,10 +30,10 @@ addEventListener('keydown',e=>{ if(e.target.tagName==='INPUT')return; keys[e.cod
   if(e.code==='ShiftLeft'||e.code==='ShiftRight')toggleScope(); if(e.code==='Space'){e.preventDefault(); if(spectating())nextView(); else if(role==='sniper'){ if(!scoped)toggleScope(); else zoom=zoom<1.5?2:zoom<3?3.5:1; }} if(e.code==='KeyP'){menuOpen?closeMenu():openMenu();} if(menuOpen)return; if(e.code==='KeyF'&&role==='guard'&&me&&!me.dead&&!overText)toHost({t:'arrest'}); if(e.code==='KeyM'){muted=!muted;if(out)out.gain.value=muted?0:.6;} });
 addEventListener('keyup',e=>keys[e.code]=false);
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;});
-renderer.domElement.addEventListener('mousedown',e=>{ if(!playing||overText)return;
+renderer.domElement.addEventListener('mousedown',e=>{ if(TOUCH||!playing||overText)return;
   const was=locked()||lockFailed; lock(); if(spectating()){if(was)nextView();return;} if(e.button===2)toggleScope(); else if(e.button===0&&was){ if(role==='guard'){if(me&&!me.dead)toHost({t:'arrest'});} else fire(); } });
 addEventListener('contextmenu',e=>e.preventDefault());
-addEventListener('mousemove',e=>{
+addEventListener('mousemove',e=>{ if(TOUCH)return;
   if(role==='sniper'&&scoped){yaw-=e.movementX*.00045/zoom;pitch=Math.max(-1.2,Math.min(.3,pitch-e.movementY*.00045/zoom));}
   else if((role!=='sniper'||spectating())&&(locked()||e.buttons)){camYaw-=e.movementX*.006;camPitch=Math.max(.35,Math.min(1.35,camPitch+e.movementY*.004));}
 });

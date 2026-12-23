@@ -7,7 +7,8 @@ document.body.appendChild(renderer.domElement);
 const scene=new THREE.Scene(); scene.background=new THREE.Color(0x121a30);
 const cam=new THREE.PerspectiveCamera(55,1,.1,500);
 const sharpest=()=>Math.min(devicePixelRatio,1.5);
-let ratio=gfx==='fast'?.7:gfx==='nice'?sharpest():Math.min(devicePixelRatio,1.25);
+const startRatio=()=>gfx==='fast'?.7:gfx==='nice'?sharpest():Math.min(devicePixelRatio,TOUCH?1:1.25);      // phones start a bit lighter
+let ratio=startRatio();
 const sharpness=()=>renderer.setPixelRatio(ratio);
 sharpness();
 const resize=()=>{renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();};
@@ -119,7 +120,7 @@ function buildMap(cfg){
       box(1.6,1.2,.04,0x5a4a3a,0,1.6,0,g,false);
       const c=[0xd35400,0x16a085,0x2980b9,0x8e44ad][i%4];
       add(B(1.45,1.05,.06),0xc9a227,0,1.6,.03); add(B(1.25,.85,.04),c,0,1.6,.07); add(B(.5,.35,.04),0xf5e6c8,-.2,1.7,.09); add(B(.3,.5,.04),0x2c3e50,.3,1.5,.1);
-    } else {
+    } else if(p.type==='trophy'||p.type==='ring'){
       box(.8,.95,.8,0xf4f1ea,0,.475,0,g); box(.95,.08,.95,0x2c3e50,0,.99,0,g,false);
       if(p.type==='trophy'){
         add(B(.34,.14,.34),0x4a2f1b,0,1.1,0); add(B(.09,.24,.09),0xf2c230,0,1.29,0);
@@ -129,7 +130,7 @@ function buildMap(cfg){
         add(B(.46,.2,.4),0x9b1c31,0,1.13,0); const lid=add(B(.46,.08,.4),0xb8243d,0,1.37,-.24); lid.rotation.x=-1.2;
         add(new THREE.TorusGeometry(.11,.035,8,16),0xffe27a,0,1.32,0); add(new THREE.OctahedronGeometry(.07),0xbff3ff,0,1.45,0);
       }
-    }
+    } else buildPiece(p,g,pic,0,0);      // the stand stays, the piece itself can be taken
     return {g,pic};
   });
   buildExhibits();

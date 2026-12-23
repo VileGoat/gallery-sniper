@@ -63,7 +63,7 @@ hostStep=dt=>{
 function warp(x,z,y){ if(!me||role==='sniper'){flashT=2;flashText='Start as a spy or guard first';return;} Object.assign(me,{x,z,y,jail:false}); const e=G.ents.get('me'); Object.assign(e,{x,z,y,tx:x,ty:y,tz:z,jail:false}); }   // teleporting also releases you
 let lootAt=0;
 $('titem').onclick=()=>{ if(!G)return; const left=ITEMS.filter((p,i)=>canTake(G.taken,i)); if(!left.length)return; const p=left[lootAt++%left.length];
-  const s=p.type==='painting'?stand(p):[[1,0],[-1,0],[0,1],[0,-1]].map(([a,b])=>({x:p.x+a,z:p.z+b})).find(q=>!blocked(q.x,q.z,p.l))||p; warp(s.x,s.z,p.l*H); };
+  const s=p.type==='painting'?stand(p):[[1,0],[-1,0],[0,1],[0,-1]].map(([a,b])=>({x:p.x+a*(p.w/2+.6),z:p.z+b*(p.d/2+.6)})).find(q=>!blocked(q.x,q.z,p.l))||p; warp(s.x,s.z,p.l*H); };
 $('tdoor').onclick=()=>warp(DOOR.x,DOOR.z,0);
 $('texit').onclick=()=>warp(EXIT.x,EXIT.z,0);
 $('tall').onclick=()=>{ if(!G)return; ITEMS.forEach((p,i)=>{ if(canTake(G.taken,i)) G.taken[i]=1; }); };

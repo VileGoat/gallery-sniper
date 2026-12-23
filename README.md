@@ -3,7 +3,7 @@
 A 3D browser game for 2 to 16 players. Snipers in helicopters hunt spies hiding in a gallery crowd.
 
 ## Game modes
-- **Original**: playable. A new random map every round (2 or 3 floors), 3 to 10 objectives, optional security guards.
+- **Original**: playable. A new random map every round (2 or 3 floors), 3 to 10 objectives picked at random from 11 kinds of museum pieces, optional security guards.
 
 | Players | Snipers | Guards |
 |---|---|---|
@@ -26,6 +26,7 @@ Then open http://localhost:3000. To let friends on the internet use it, deploy t
 | index.html, css/style.css | Page and look |
 | js/settings.js | Numbers to tweak |
 | js/looks.js | Character looks |
+| js/touch.js | Phone controls |
 | js/exhibits.js | Museum pieces |
 | js/level.js, js/scene.js | Map and 3D building |
 | js/characters.js, js/sound.js | Models, animation, sounds |
