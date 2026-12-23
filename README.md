@@ -25,6 +25,8 @@ Then open http://localhost:3000. To let friends on the internet use it, deploy t
 |---|---|
 | index.html, css/style.css | Page and look |
 | js/settings.js | Numbers to tweak |
+| js/looks.js | Character looks |
+| js/exhibits.js | Museum pieces |
 | js/level.js, js/scene.js | Map and 3D building |
 | js/characters.js, js/sound.js | Models, animation, sounds |
 | js/modes/original/ | Original mode: rules and security guard, run by the host's browser |

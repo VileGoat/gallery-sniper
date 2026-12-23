@@ -1,17 +1,55 @@
 // 3D building and decoration, rebuilt from the generated level each round.
 "use strict";
-const renderer=new THREE.WebGLRenderer({antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2)); document.body.appendChild(renderer.domElement);
+// graphics setting: 'auto' lowers the sharpness by itself when the computer struggles
+let gfx='auto'; try{gfx=localStorage.getItem('gs-gfx')||'auto';}catch(e){}
+const renderer=new THREE.WebGLRenderer({antialias:gfx!=='fast'&&devicePixelRatio<1.5,powerPreference:'high-performance'});
+document.body.appendChild(renderer.domElement);
 const scene=new THREE.Scene(); scene.background=new THREE.Color(0x121a30);
 const cam=new THREE.PerspectiveCamera(55,1,.1,500);
+const sharpest=()=>Math.min(devicePixelRatio,1.5);
+let ratio=gfx==='fast'?.7:gfx==='nice'?sharpest():Math.min(devicePixelRatio,1.25);
+const sharpness=()=>renderer.setPixelRatio(ratio);
+sharpness();
 const resize=()=>{renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();};
 addEventListener('resize',resize); resize();
+function autoSharpness(fps,now){       // called once a second with the current frame rate
+  if(gfx!=='auto')return;
+  const a=autoSharpness;
+  a.slow=fps<50?(a.slow||0)+1:0; a.good=fps>=58?(a.good||0)+1:0;
+  let r=ratio;
+  if(a.slow>=2){ r=Math.max(.65,ratio-.15); a.hold=now+30000; a.slow=0; }
+  else if(a.good>=5&&now>(a.hold||0)){ r=Math.min(sharpest(),ratio+.1); a.good=0; }
+  if(Math.abs(r-ratio)>.01){ ratio=r; sharpness(); resize(); }
+}
 scene.add(new THREE.HemisphereLight(0xffffff,0x555566,.95));
 const sun=new THREE.DirectionalLight(0xffffff,.35); sun.position.set(20,40,10); scene.add(sun);
 let world=null, floors=[], solids=[], roof=null, art=[];
 const mat=c=>new THREE.MeshLambertMaterial({color:c});
 function box(w,h,d,c,x,y,z,parent=scene,solid=true){
   const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c)); m.position.set(x,y,z); parent.add(m); if(solid)solids.push(m); return m;
+}
+// Glue many coloured boxes of one group into a single mesh. One draw instead of hundreds = much smoother.
+const paint=new THREE.MeshLambertMaterial({vertexColors:true});
+function bake(parent,keep=()=>true){
+  const list=parent.children.filter(o=>o.isMesh&&o.material!==paint&&o.material.isMeshLambertMaterial&&!o.material.map&&!o.material.transparent&&keep(o));
+  if(!list.length)return null;
+  const pos=[],nor=[],col=[];
+  for(const m of list){
+    m.updateMatrix(); const g=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone(); g.applyMatrix4(m.matrix);
+    const p=g.attributes.position.array, n=g.attributes.normal.array, c=m.material.color;
+    for(let i=0;i<p.length;i+=3){pos.push(p[i],p[i+1],p[i+2]);nor.push(n[i],n[i+1],n[i+2]);col.push(c.r,c.g,c.b);}
+    g.dispose(); m.geometry.dispose(); m.material.dispose(); parent.remove(m);
+  }
+  const geo=new THREE.BufferGeometry();
+  for(const [k,a] of [['position',pos],['normal',nor],['color',col]]) geo.setAttribute(k,new THREE.Float32BufferAttribute(a,3));
+  const mesh=new THREE.Mesh(geo,paint); parent.add(mesh); return mesh;
+}
+// same for the whole building, keeping what stops bullets apart from what does not
+function bakeWorld(){
+  const groups=[]; world.traverse(o=>{if(!o.isMesh)groups.push(o);});
+  const stops=new Set(solids);
+  for(const g of groups){ const a=bake(g,m=>stops.has(m)); bake(g,m=>!stops.has(m)); if(a)solids.push(a); }
+  solids=solids.filter(m=>m.parent);
 }
 function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t;}
 const parquet=canvasTex(128,128,g=>{for(let y=0;y<8;y++)for(let x=-1;x<3;x++){g.fillStyle=['#a98a68','#b3936f','#9f8060','#ad8d6b'][(x*3+y*5+8)%4];g.fillRect(x*64+(y%2)*32,y*16,63,15);}});
@@ -21,12 +59,16 @@ function textured(mesh,tex,rx,ry,basic){ const t=tex.clone(); t.needsUpdate=true
 
 /* ---- the city around the tower (never changes) ---- */
 box(130,.2,130,0x3b4252,0,-12,0,scene,false);
-for(let i=0;i<22;i++){const a=i/22*Math.PI*2,h=6+(i*7%11);textured(box(5,h,5,0x1e2740,Math.cos(a)*85,h/2-12,Math.sin(a)*85,scene,false),windows,1,Math.max(1,Math.round(h/5)),true);}
+{ const pos=[],uv=[];
+  for(let i=0;i<22;i++){const a=i/22*Math.PI*2,h=6+(i*7%11), g=new THREE.BoxGeometry(5,h,5).toNonIndexed(); g.translate(Math.cos(a)*85,h/2-12,Math.sin(a)*85);
+    pos.push(...g.attributes.position.array); const u=g.attributes.uv.array, up=Math.max(1,Math.round(h/5)); for(let k=0;k<u.length;k+=2)uv.push(u[k],u[k+1]*up); g.dispose(); }
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  scene.add(new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:windows}))); }
 const moon=new THREE.Mesh(new THREE.SphereGeometry(6,16,12),new THREE.MeshBasicMaterial({color:0xfff3c4})); moon.position.set(-120,55,-160); scene.add(moon);
 
 function clearWorld(){
   if(!world)return; scene.remove(world);
-  world.traverse(o=>{ if(o.geometry)o.geometry.dispose(); if(o.material){ if(o.material.map)o.material.map.dispose(); o.material.dispose(); } });
+  world.traverse(o=>{ if(o.geometry)o.geometry.dispose(); if(o.material&&o.material!==paint){ if(o.material.map)o.material.map.dispose(); o.material.dispose(); } });
 }
 // a floor slab, with a hole where stairs come up from below
 function slab(l,f){
@@ -90,5 +132,8 @@ function buildMap(cfg){
     }
     return {g,pic};
   });
+  buildExhibits();
   buildJail();
+  bakeWorld();
+  world.traverse(o=>{ if(o.isMesh){o.updateMatrix();o.matrixAutoUpdate=false;} });      // the building never moves
 }

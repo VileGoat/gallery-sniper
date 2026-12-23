@@ -10,7 +10,7 @@ function toHost(m){ if(isHost) fromClient(myId,m); else send({...m,from:myId}); 
 const active=()=>[...players].filter(([,p])=>!p.gone);
 let guardAllowed=false;
 let goalCount=4, splitChoice='random';
-function roster(){ broadcast({t:'roster',list:active().map(([id,p])=>[id,p.name,p.outfit,p.want||'spy']),guard:guardAllowed,goals:goalCount,split:splitChoice}); }
+function roster(){ broadcast({t:'roster',list:active().map(([id,p])=>[id,p.name,p.outfit,p.want||'spy',p.ping||0]),guard:guardAllowed,goals:goalCount,split:splitChoice}); }
 function leftGame(id){
   const p=players.get(id); if(!p||p.gone||id===myId)return; p.gone=true;
   if(G&&!G.over){
@@ -24,10 +24,11 @@ function fromClient(id,m){
   if(id!==myId){
     if(m.t==='hello'){
       if(!players.has(id)&&active().length>=MAX_PLAYERS){send({t:'full',to:id});return;}
-      players.set(id,{name:String(m.name).slice(0,12),outfit:(m.outfit|0)%6,want:ROLES.includes(m.want)?m.want:'spy',seen:Date.now()}); send({t:'welcome',to:id}); roster(); return; }
+      players.set(id,{name:String(m.name).slice(0,12),outfit:cleanLook(m.outfit),want:ROLES.includes(m.want)?m.want:'spy',seen:Date.now()}); send({t:'welcome',to:id}); roster(); return; }
     const p=players.get(id); if(!p)return;
     if(m.t==='bye'){leftGame(id);return;}
     p.seen=Date.now();
+    if(m.t==='ping'){ p.ping=m.rtt|0; send({t:'pong',to:id,ts:m.ts}); }
     if(p.gone){p.gone=false; if(G)G.out.delete(id); const e=G&&G.ents.get(id); if(e)e.gone=false; roster();}   // came back
   }
   if(m.t==='want'){const p=players.get(id); if(p){p.want=ROLES.includes(m.want)?m.want:'spy';roster();} return;}
@@ -54,14 +55,26 @@ function connect(url,code,asHost,onReady,onFail){
   client.on('connect',()=>client.subscribe(base+(asHost?'/up':'/down'),err=>{ if(err||ready)return; ready=true;clearTimeout(t);net=n;onReady(); }));
   client.on('error',()=>{});
 }
+// try all relays at once and time a message there and back, so the room opens on the quickest one
+function fastest(){
+  return new Promise(done=>{
+    const order=[], probe='probe/'+Math.random().toString(36).slice(2);
+    let over=false;
+    const finish=()=>{ if(over)return; over=true; clients.forEach(c=>c.end(true)); done([...order,...BROKERS.map((u,i)=>i).filter(i=>!order.includes(i))]); };
+    const clients=BROKERS.map((url,i)=>{ const c=mqtt.connect(url,{connectTimeout:4000,reconnectPeriod:0}); c.on('error',()=>{});
+      c.on('connect',()=>c.subscribe(PREFIX+probe+i,()=>c.publish(PREFIX+probe+i,'1'))); c.on('message',()=>{order.push(i);finish();}); return c; });
+    setTimeout(finish,4500);
+  });
+}
 $('host').onclick=()=>{
   $('host').disabled=$('join').disabled=true; $('err').textContent='Connecting...';
-  const tryBroker=i=>{
-    if(i>=BROKERS.length){fail('Could not reach any game server. Check your internet, or try another network.');return;}
+  let order=[];
+  const tryBroker=n=>{ const i=order[n];
+    if(i===undefined){fail('Could not reach any game server. Check your internet, or try another network.');return;}
     const code=(i+1)+Array.from({length:4},()=>rand('ABCDEFGHJKMNPQRSTUVWXYZ23456789')).join('');
-    connect(BROKERS[i],code,true,()=>{ isHost=true; myId='host'; players.set(myId,{name:myName(),outfit}); $('err').textContent=''; players.get(myId).want=want; lobby(code); $('hostctl').style.display='block'; roster(); },()=>tryBroker(i+1));
+    connect(BROKERS[i],code,true,()=>{ isHost=true; myId='host'; players.set(myId,{name:myName(),outfit}); $('err').textContent=''; players.get(myId).want=want; lobby(code); $('hostctl').style.display='block'; roster(); },()=>tryBroker(n+1));
   };
-  tryBroker(0);
+  fastest().then(o=>{order=o;tryBroker(0);});
 };
 $('join').onclick=()=>{
   const code=$('code').value.trim().toUpperCase(), url=BROKERS[+code[0]-1];
@@ -77,11 +90,11 @@ $('join').onclick=()=>{
 };
 let pendingCode='';
 addEventListener('pagehide',()=>{ if(net&&!isHost) send({t:'bye',from:myId}); if(net&&isHost) send({t:'closed'}); });
-// keep-alive, and noticing who has gone quiet
-let beat=0;
+// keep-alive, ping, and noticing who has gone quiet
+let beat=0, ping=0;
 function netTick(){
   if(!net||practice||Date.now()-beat<2000)return; beat=Date.now();
   if(isHost){ for(const [id,p] of players) if(id!==myId&&!p.gone&&beat-p.seen>10000) leftGame(id); roster(); }
-  else { send({t:'ping',from:myId}); if($('lobby').style.display==='block'&&beat-net.last>15000) hostLost(); }
+  else { send({t:'ping',from:myId,ts:beat,rtt:ping}); if($('lobby').style.display==='block'&&beat-net.last>15000) hostLost(); }
 }
 function hostLost(){ if(hostLost.done)return; hostLost.done=true; alert('Lost connection to the host.'); location.reload(); }

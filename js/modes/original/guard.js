@@ -2,7 +2,8 @@
 "use strict";
 /* ---------- security guard and holding room ---------- */
 const GUARD_OUTFIT=6, ARREST_RANGE=1.6, RESCUE=4, SEARCH=3, WAIT_OK=3, WAIT_WRONG=8;
-OUTFITS.push([0x14213d,0x0b1020,1]);
+OUTFITS.push([0x14213d,0x0b1020]);
+const GUARD_LOOK=makeLook({color:GUARD_OUTFIT,female:0,hair:1,extra:1,skirt:0});   // uniform and cap
 let JAIL={}, DOOR={}, jailRoom=null;
 const jailSpot=()=>({x:JAIL.x1+1+Math.random()*4,z:JAIL.z1+1+Math.random()*5,y:0});
 const clampJail=e=>{e.x=Math.max(JAIL.x1+.35,Math.min(JAIL.x2-.35,e.x));e.z=Math.max(JAIL.z1+.35,Math.min(JAIL.z2-.35,e.z));e.y=0;};

@@ -10,18 +10,20 @@ function onMsg(m){
   else if(m.t==='closed') hostLost();
   else if(m.t==='abort'){ if(playing){ toLobby('The host ended the round.'); } }
   else if(m.t==='full'){fail('That room is full.');}
-  else if(m.t==='roster'){ showGuardOption(!!m.guard); showSetup(m); }
+  else if(m.t==='roster'){ showGuardOption(!!m.guard); for(const [id,name] of m.list) names[id]=name; showSetup(m); }
   else if(m.t==='start'){
     clearTimeout(endTimer); clearChars(); closeMenu(); buildMap(m.map); idleIn=0; coolLeft=0; strikes=0; $('results').style.display='none';
     role=m.snipers.includes(myId)?'sniper':m.guards.includes(myId)?'guard':'spy';
     flashT=3; flashText='You are '+(role==='sniper'?'a SNIPER':role==='guard'?'a SECURITY GUARD':'a SPY');
-    guardCount=m.guards.length; jailRoom.visible=guardCount>0; hasGuard=guardCount>0; playing=true; scoped=false; overText=''; prog=0; me=null;
+    guardCount=m.guards.length; jailRoom.visible=guardCount>0; hasGuard=guardCount>0; playing=true; scoped=false; overText=''; prog=0; me=null; specI=0; zoom=1; netReset();
     orbit=m.snipers.indexOf(myId)===1?Math.PI:0; height=19*W/19+(FLOORS-2)*5; camYaw=0;
     V={time:ROUND,ammo:Object.fromEntries(m.snipers.map(i=>[i,BULLETS])),taken:ITEMS.map(()=>0),dots:[]};
     for(const [id,o,x,y,z] of m.ents){const c=makeChar(id,o);Object.assign(c,{x,y,z});chars.set(id,c);if(id===myId)me=c;}
     art.forEach(a=>{a.pic.position.set(0,0,0);a.pic.visible=true;});
+    renderer.compile(scene,cam);      // prepare the graphics now, not at the first glance
     $('menu').style.display='none'; $('mbtn').style.display='block';
   }
+  else if(m.t==='pong') ping=Date.now()-m.ts;
   else if(!playing) return;
   else if(m.t==='s'){
     V=m; const lift=[];
@@ -31,6 +33,8 @@ function onMsg(m){
       c.dead=!!(fl&1); c.glow=!!(fl&2); c.searching=!!(fl&8); c.searched=!!(fl&16); c.left=left||0; c.steal=!!steal; if(steal)lift[steal-1]=p;
       if(c===me){prog=p;idleIn=warn||0;if(c.searching||c.searched){c.a=a;}continue;}
       Object.assign(c,{x,y,z,a});}
+    netClock(m.ts);
+    for(const c of chars.values()) if(c!==me){ c.buf.push({t:m.ts,x:c.x,y:c.y,z:c.z,a:c.a}); if(c.buf.length>12)c.buf.shift(); }
     art.forEach((a,i)=>a.pic.position.y=(lift[i]||0)*.4);
   }
   else if(m.t==='search'){ if(m.id===myId){flashT=2.5;flashText='The guard is searching you. Hold still.';SFX.scope();} else if(m.by===myId){flashT=2.5;flashText='Searching...';SFX.scope();} }
@@ -45,7 +49,8 @@ function onMsg(m){
     endTimer=setTimeout(()=>showResults(m),1500);
   }
 }
-let endTimer=0, idleIn=0, hasGuard=false, coolLeft=0, coolFor=1;
+const names={};
+let endTimer=0, specI=0, idleIn=0, hasGuard=false, coolLeft=0, coolFor=1;
 function showResults(m){
   const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'), medal=i=>['🥇','🥈','🥉'][i]||(i+1)+'.';
   const table=(title,head,rows,won)=>`<h3 class="${won?'won':''}">${title}${won?' · WINNERS':''}</h3><table><tr><th></th><th>Player</th>${head.map(h=>`<th>${h}</th>`).join('')}</tr>${rows.join('')}</table>`;

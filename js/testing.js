@@ -38,7 +38,7 @@ function testRound(){
   practice=true; isHost=true; myId='me'; players.clear();
   players.set('me',{name:myName(),outfit});
   const total=clamp(T.players,1,MAX_PLAYERS);
-  for(let i=1;i<total;i++) players.set('bot'+i,{name:'Fake spy '+i,outfit:i%6});
+  for(let i=1;i<total;i++) players.set('bot'+i,{name:'Fake spy '+i,outfit:randomLook(i%2)});
   closeMenu(); startRound(T.role==='sniper'?['me']:[], T.role==='guard'?['me']:[], clamp(T.goals,3,10), +T.seed||0);
   jailRoom.visible=true; hasGuard=true;      // the cell is always there for testing
 }

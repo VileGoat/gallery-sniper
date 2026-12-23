@@ -77,3 +77,11 @@ button:disabled{opacity:.45;cursor:default;transform:none;filter:none}
 #how .card{width:min(560px,92vw);display:flex;flex-direction:column}
 .rule{background:#0f1526;border-left:4px solid #ffd166;border-radius:8px;padding:8px 12px;margin-bottom:8px;font-size:13px;line-height:1.5}
 .rule h3{margin:0 0 4px;font-size:15px}.rule ul{margin:0;padding-left:18px}.rule p{margin:6px 0 0;color:#b8c2e0}
+.maker{display:flex;gap:10px;margin:8px 0;align-items:center}
+#preview{width:130px;height:180px;flex:none;background:radial-gradient(#33416a,#0f1526);border-radius:12px}
+.opts{flex:1;display:flex;flex-direction:column;gap:5px}.opts button{padding:5px 8px;font-size:13px}
+#outfits{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}#outfits .sw{width:100%;height:30px}
+#net{position:fixed;right:10px;bottom:52px;z-index:5;display:none;font:600 12px system-ui;color:#63e6a0;background:#0f1526cc;border-radius:8px;padding:4px 8px;pointer-events:none}
+#net.meh{color:#ffd166}#net.bad{color:#ff6b6b}
+#zoom{position:absolute;left:50%;bottom:8%;transform:translateX(-50%);color:#ffd166;z-index:1}
+#volbox select{padding:4px;font-size:13px}.pl small{color:#99a6cc}

@@ -29,12 +29,13 @@ function startRound(snipers,guards,goals,seed){
   const map={seed:seed||Math.random()*1e9|0,goals,players:players.size};
   buildMap(map);
   G={stats:{},map,snipers,guards,ammo:Object.fromEntries(snipers.map(i=>[i,BULLETS])),out:new Set(),dots:{},time:ROUND,taken:ITEMS.map(()=>0),over:null,ents:new Map(),count:spies.length};
-  const used=[...new Set(spies.map(i=>players.get(i).outfit))];
+  // visitors copy each spy's exact look a few times, so no spy stands out; the rest are random, half of them women
+  const copies=[...new Set(spies.map(i=>players.get(i).outfit))], cloned=Math.min(copies.length*5,Math.round(CROWD*.6));
   for(let n=0;n<CROWD;n++){const l=n%FLOORS,s=spot(l);
-    G.ents.set('n'+n,{id:'n'+n,npc:true,x:s.x,z:s.z,y:l*H,a:Math.random()*6,o:used.length&&n<used.length*9?used[n%used.length]:Math.random()*6|0,path:[],wait:Math.random()*4,stuck:0});}
+    G.ents.set('n'+n,{id:'n'+n,npc:true,x:s.x,z:s.z,y:l*H,a:Math.random()*6,o:n<cloned?copies[n%copies.length]:randomLook(n%2),path:[],wait:Math.random()*4,stuck:0});}
   for(const i of spies){const l=Math.random()*FLOORS|0,s=spot(l);
     G.ents.set(i,{id:i,x:s.x,z:s.z,y:l*H,a:0,o:players.get(i).outfit,prog:0,art:-1});}
-  guards.forEach((i,n)=>G.ents.set(i,{id:i,guard:true,x:W-1.5,z:n?-1.8:1.8,y:0,a:-PI/2,o:GUARD_OUTFIT,cool:0,fails:0,art:-1,prog:0}));
+  guards.forEach((i,n)=>G.ents.set(i,{id:i,guard:true,x:W-1.5,z:n?-1.8:1.8,y:0,a:-PI/2,o:GUARD_LOOK,cool:0,fails:0,art:-1,prog:0}));
   broadcast({t:'start',map,snipers,guards,ents:[...G.ents.values()].map(e=>[e.id,e.o,e.x,e.y,e.z])});
 }
 function npcThink(e,dt){
@@ -44,14 +45,14 @@ function npcThink(e,dt){
     const l=lvl(e.y), r=Math.random();
     if(r<.12){ const st=rand(RAMPS.filter(s=>s.lo===l||s.lo+1===l)); if(st){ const b={x:st.x,z:-6},t={x:st.x,z:6}, seq=st.lo===l?[b,t]:[t,b]; if(clearPath(e,seq[0],l)) e.path=seq; } }
     if(!e.path.length) for(let i=0;i<12;i++){
-      const ps=ITEMS.filter(p=>p.l===l), it=rand(ps), an=Math.random()*6.3;
-      const s=it&&Math.random()<.35?(it.type==='painting'?stand(it):{x:it.x+Math.sin(an),z:it.z+Math.cos(an)}):spot(l);
+      const ps=[...ITEMS,...DECOR.exhibits].filter(p=>p.l===l), it=rand(ps), an=Math.random()*6.3, far=it&&it.w?Math.max(it.w,it.d)/2+.7:1;
+      const s=it&&Math.random()<.35?(it.type==='painting'?stand(it):{x:it.x+Math.sin(an)*far,z:it.z+Math.cos(an)*far}):spot(l);
       if(clearPath(e,s,l)){e.path=[s];break;}
     }
     return;
   }
   const t=e.path[0], dx=t.x-e.x, dz=t.z-e.z, d=Math.hypot(dx,dz);
-  if(d<.2){e.path.shift(); if(!e.path.length){ e.wait=2+Math.random()*5; const p=ITEMS.find(p=>p.l===lvl(e.y)&&Math.hypot(p.x-e.x,p.z-e.z)<1.5); if(p)e.a=Math.atan2(p.x-e.x,p.z-e.z);} return;}
+  if(d<.2){e.path.shift(); if(!e.path.length){ e.wait=2+Math.random()*5; const p=[...ITEMS,...DECOR.exhibits].find(p=>p.l===lvl(e.y)&&Math.hypot(p.x-e.x,p.z-e.z)<(p.w?Math.max(p.w,p.d)/2+1:1.5)); if(p)e.a=Math.atan2(p.x-e.x,p.z-e.z);} return;}
   const ox=e.x,oz=e.z, st=Math.min(d,SPEED*dt);
   e.a=Math.atan2(dx,dz); move(e,dx/d*st,dz/d*st);
   e.stuck=Math.hypot(e.x-ox,e.z-oz)<st*.3?e.stuck+dt:0;
@@ -84,10 +85,15 @@ function hostStep(dt){
 }
 const glowing=e=>!e.npc&&!e.guard&&!e.jail&&!e.dead&&(e.gone||e.idle>=IDLE);
 function snapshot(){
-  return {t:'s',time:+G.time.toFixed(1),ammo:G.ammo,taken:G.taken,dots:Object.values(G.dots).filter(Boolean),
-    e:[...G.ents.values()].map(e=>{const a=[e.id,Math.round(e.x*100),Math.round(e.y*100),Math.round(e.z*100),Math.round(e.a*100),(e.dead?1:0)+(glowing(e)?2:0)+(e.jail?4:0)+(e.search?8:0)+(e.searched?16:0),e.art>=0?e.art+1:e.rescue>0?99:0];
+  const all=packAll(), full=!G.sent||(G.beat=(G.beat||0)+1)%10===0; G.sent=G.sent||{};
+  const changed=all.filter(a=>{const s=a.join(), same=G.sent[a[0]]===s; G.sent[a[0]]=s; return full||!same||a[6];});   // only send who changed
+  return {t:'s',ts:Math.round(performance.now()),time:+G.time.toFixed(1),ammo:G.ammo,taken:G.taken,dots:Object.values(G.dots).filter(Boolean),
+    e:changed};
+}
+function packAll(){
+  return [...G.ents.values()].map(e=>{const a=[e.id,Math.round(e.x*100),Math.round(e.y*100),Math.round(e.z*100),Math.round(e.a*100),(e.dead?1:0)+(glowing(e)?2:0)+(e.jail?4:0)+(e.search?8:0)+(e.searched?16:0),e.art>=0?e.art+1:e.rescue>0?99:0];
       if(e.art>=0)a.push(Math.round(e.prog/STEAL*100)); else if(e.rescue>0)a.push(Math.round(e.rescue/RESCUE*100)); if(!e.npc&&!e.guard&&!e.jail&&!e.dead&&!e.gone&&e.idle>IDLE-6&&e.idle<IDLE){a[7]=a[7]||0;a[8]=Math.ceil(IDLE-e.idle);}
-      if(e.searched){const g=[...G.ents.values()].find(o=>o.search&&o.search.id===e.id); a[7]=a[7]||0;a[8]=a[8]||0;a[9]=g?Math.ceil(g.search.t):0;} return a;})};
+      if(e.searched){const g=[...G.ents.values()].find(o=>o.search&&o.search.id===e.id); a[7]=a[7]||0;a[8]=a[8]||0;a[9]=g?Math.ceil(g.search.t):0;} return a;});
 }
 function checkSpies(){ if(!G||G.over||!G.count||[...G.ents.values()].some(free))return;
   end('sniper',[...G.ents.values()].some(e=>e.jail)?'The guard locked up the last free spy.':'No spies left.'); }

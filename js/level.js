@@ -18,7 +18,7 @@ function generateLevel(cfg){
   const size=mapSize(cfg.goals,cfg.players); W=size.W; D=size.D; FLOORS=size.floors;
   ROUND=BASE_TIME+EXTRA_TIME*Math.max(0,cfg.goals-4);
   CROWD=Math.min(90,Math.round(W*2*D*2*FLOORS/40));
-  EXIT={x:0,z:D-.8}; WALLS=[]; ITEMS=[]; DECOR={rugs:[],plants:[],benches:[],statues:[]};
+  EXIT={x:0,z:D-.8}; WALLS=[]; ITEMS=[]; DECOR={rugs:[],plants:[],benches:[],statues:[],exhibits:[]};
 
   // stairs: ground to 1st on the left, 1st to 2nd on the right
   RAMPS=[{lo:0,x:-W+1.5}]; if(FLOORS===3) RAMPS.push({lo:1,x:W-1.5});
@@ -59,6 +59,13 @@ function generateLevel(cfg){
     for(const sx of [-1,1]) for(const sz of [-1,1]){ const p={x:sx*(W-1.2),z:sz*(D-1.2),l}; DECOR.plants.push(p); wall(p.x,p.z,.7,.7,l); }
     for(let i=0;i<3;i++){ const o=place(l,2.4,.7,1.2); if(o){DECOR.benches.push(o);wall(o.x,o.z,2.4,.7,l);} }
     if(l) for(let i=0;i<2;i++){ const o=place(l,.9,.9,1.4); if(o){DECOR.statues.push(o);wall(o.x,o.z,.9,.9,l);} }
+  }
+  // museum pieces nobody can steal: one big one per floor, then smaller ones
+  const SIZES={dino:[4.6,1.8],sarcophagus:[2.6,1.3],knight:[.9,.9],vase:[.9,.9],globe:[1.1,1.1],column:[.9,.9],head:[1.2,1.2],fossils:[1.8,.9]};
+  const small=['knight','vase','globe','column','head','fossils'];
+  for(let l=0;l<FLOORS;l++){
+    const list=[l%2?'sarcophagus':'dino',...shuffle([...small]).slice(0,Math.min(6,Math.round(W/4)))];
+    for(const kind of list){ const [w,d]=SIZES[kind], o=place(l,w,d,1.25); if(o){DECOR.exhibits.push({...o,kind});wall(o.x,o.z,w,d,l);} }
   }
 }
 

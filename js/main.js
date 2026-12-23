@@ -5,13 +5,15 @@ function updateSniper(dt){
   const R=55*W/19;
   orbit+=axis('KeyD','KeyA','ArrowRight','ArrowLeft')*dt*.6; height=Math.max(3,Math.min(34+(FLOORS-2)*8,height+axis('KeyW','KeyS','ArrowUp','ArrowDown')*dt*8));
   cam.position.set(Math.sin(orbit)*R,height,Math.cos(orbit)*R);
-  const fov=scoped?8*55/R:FLOORS>2?54:48; if(cam.fov!==fov){cam.fov=fov;cam.updateProjectionMatrix();}
+  const fov=scoped?8*55/R/zoom:FLOORS>2?54:48; if(cam.fov!==fov){cam.fov=fov;cam.updateProjectionMatrix();}
   if(scoped) cam.lookAt(cam.position.x+Math.sin(yaw)*Math.cos(pitch),cam.position.y+Math.sin(pitch),cam.position.z+Math.cos(yaw)*Math.cos(pitch));
   else cam.lookAt(0,1+(FLOORS-2)*H/2,0);
   floors.forEach(f=>f.visible=true); roof.visible=true;
-  cam.updateMatrixWorld();
+  shown=FLOORS-1; cam.updateMatrixWorld();
 }
 let shown=0;
+const lastSent={}, dotAt=new THREE.Vector3();
+function sendNew(k,m){ const s=JSON.stringify(m), now=performance.now(), l=lastSent[k]; if(l&&l.s===s&&now-l.t<1000)return; lastSent[k]={s,t:now}; toHost(m); }
 function updateSpy(dt){
   if(!me)return;
   camYaw+=axis('KeyQ','KeyR')*dt*2;
@@ -23,19 +25,36 @@ function updateSpy(dt){
     if(hold){const p=ITEMS[itemNear(V.taken,me)]; if(p)me.a=Math.atan2(p.x-me.x,p.z-me.z);}
     if((f||r)&&!hold){updateSpy.s=(updateSpy.s||0)+dt; if(updateSpy.s>.38){updateSpy.s=0;SFX.step();}}
     if(prog>0){updateSpy.k=(updateSpy.k||0)+dt; if(updateSpy.k>.45){updateSpy.k=0;SFX.steal(prog);}}
-    updateSpy.t=(updateSpy.t||0)+dt; if(updateSpy.t>.07){updateSpy.t=0;toHost({t:'me',x:me.x,y:me.y,z:me.z,a:me.a,h:hold,j:!!me.jail});}
+    updateSpy.t=(updateSpy.t||0)+dt; if(updateSpy.t>.07){updateSpy.t=0;sendNew('me',{t:'me',x:+me.x.toFixed(2),y:+me.y.toFixed(2),z:+me.z.toFixed(2),a:+me.a.toFixed(2),h:hold,j:!!me.jail});}
   }
-  const st=rampAt(me); shown=st&&me.y>st.lo*H+1?st.lo+1:lvl(me.y);      // highest floor a player on foot can see
+  followCam(me);
+}
+function followCam(p){
+  const st=rampAt(p); shown=st&&p.y>st.lo*H+1?st.lo+1:lvl(p.y);      // highest floor a player on foot can see
   floors.forEach((f,i)=>f.visible=i<=shown); roof.visible=false;
   const d=8.5;
-  cam.position.set(me.x+Math.sin(camYaw)*Math.cos(camPitch)*d, me.y+1+Math.sin(camPitch)*d, me.z+Math.cos(camYaw)*Math.cos(camPitch)*d);
-  cam.lookAt(me.x,me.y+1,me.z);
+  cam.position.set(p.x+Math.sin(camYaw)*Math.cos(camPitch)*d, p.y+1+Math.sin(camPitch)*d, p.z+Math.cos(camYaw)*Math.cos(camPitch)*d);
+  cam.lookAt(p.x,p.y+1,p.z);
   if(cam.fov!==55){cam.fov=55;cam.updateProjectionMatrix();}
+}
+// out of the round? Watch from above, or follow anyone who is still in it
+const spectating=()=>playing&&!overText&&(role==='sniper'?!(V.ammo[myId]>0):!!(me&&me.dead));
+const watchable=()=>[...chars.values()].filter(c=>!/^n\d+$/.test(c.id)&&!c.dead&&c!==me);
+function nextView(){ specI=(specI+1)%(watchable().length+1); }
+function updateSpectator(dt){
+  const t=watchable()[specI-1]; scoped=false;
+  if(t){ camYaw+=axis('KeyQ','KeyR')*dt*2; floors.forEach(f=>f.visible=true); followCam(t.g.position); floors.forEach((f,i)=>f.visible=i<=shown); roof.visible=false; }
+  else { specI=0; updateSniper(dt); }
+}
+function watchText(){
+  const t=watchable()[specI-1];
+  return (t?`Watching ${names[t.id]||'a player'} (${readLook(t.look).color===GUARD_OUTFIT?'guard':'spy'})`:'You are out. Watching from above')+' · click or Space for the next view';
 }
 function hud(){
   const t=Math.max(0,V.time|0), done=allTaken(V.taken), sniper=role==='sniper';
   let m=overText||(flashT>0?flashText:'');
   const guard=role==='guard';
+  if(spectating()&&!m) m=watchText();
   if(sniper&&!m&&!(V.ammo[myId]>0)) m='Out of bullets. Watch your team.';
   if(guard&&!m&&me) m=me.dead?'You are out. Watch your team.':strikes>=GUARD_STRIKES?'Three wrong searches. You can no longer arrest.':locked()?'Press F or click next to a suspect to arrest':'Click once to look around with the mouse';
   if(!sniper&&!guard&&!m&&me&&me.jail) m='You are locked up. A free spy can get you out at the red door.';
@@ -46,7 +65,7 @@ function hud(){
   const bullets=n=>Array.from({length:BULLETS},(_,i)=>`<i class="${i<n?'':'used'}"></i>`).join('');
   const ammo=sniper?bullets(V.ammo[myId]||0):Object.values(V.ammo).map(n=>`<div>${bullets(n)}</div>`).join('')||'-';
   const K=(k,d)=>`<div><kbd>${k}</kbd> ${d}</div>`;
-  const help=(sniper?K('A D','circle')+K('W S','height')+K('Right-click / Shift','scope')+K('Click / Space','fire'):K('W A S D','walk')+K('Mouse / Q R','camera')+(guard?K('F / Click','arrest'):K('Hold E',hasGuard?'steal / free':'steal')))+K('P','menu')+K('M','mute')+K('Esc','free mouse');
+  const help=(spectating()?K('Click / Space','next view')+(specI?K('Mouse / Q R','camera'):K('A D','circle')+K('W S','height')):sniper?K('A D','circle')+K('W S','height')+K('Right-click / Shift','scope')+K('Space / Wheel','zoom')+K('Click','fire'):K('W A S D','walk')+K('Mouse / Q R','camera')+(guard?K('F / Click','arrest'):K('Hold E',hasGuard?'steal / free':'steal')))+K('P','menu')+K('M','mute')+K('Esc','free mouse');
   const html=`<div id="time" class="panel ${!practice&&t<=30?'low':''}">${practice?'Practice':(t/60|0)+':'+String(t%60).padStart(2,'0')}</div>
     <div id="goals" class="panel"><div class="lbl" style="margin:0">${role!=='spy'?'Stolen so far':'Your targets'}</div>${goals}</div>
     <div id="ammo" class="panel"><div class="lbl" style="margin:0 0 4px">${sniper?'Your bullets':'Sniper bullets'}</div>${ammo}</div>
@@ -55,7 +74,7 @@ function hud(){
   if(html!==hud.html){hud.html=html;$('hud').innerHTML=html;}
   const sec=V.time|0; if(!practice&&sec<=10&&sec>0&&sec!==hud.sec&&!overText){hud.sec=sec;SFX.tick();}
   $('msg').textContent=$('results').style.display==='flex'?'':m; $('msg').className=overText?'over':guard?'low':'';
-  $('scope').style.display=scoped?'block':'none';
+  $('scope').style.display=scoped?'block':'none'; $('zoom').textContent=zoom.toFixed(1)+'×';
   $('bar').style.display=role==='spy'&&prog>0?'block':'none'; $('bar').firstChild.style.width=prog*100+'%';
 }
 function step(dt){
@@ -65,21 +84,31 @@ let last=performance.now(), lastSim=last;
 function sim(){const n=performance.now(),dt=Math.min(.5,(n-lastSim)/1000);lastSim=n;for(let r=dt;r>0;r-=.05)step(Math.min(.05,r)); netTick();}
 // a worker keeps the host simulating even when its tab is in the background
 try{const w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),33)'])));w.onmessage=sim;}catch(e){setInterval(sim,33);}
+// ping and frames per second, to tell a slow connection from a slow computer
+function netInfo(now){
+  netInfo.n=(netInfo.n||0)+1; if(now-(netInfo.t||0)<1000)return;
+  const span=now-(netInfo.t||0), fps=Math.round(netInfo.n*1000/span); netInfo.n=0; netInfo.t=now;
+  if(span<1600&&!document.hidden) autoSharpness(fps,now);
+  const el=$('net'); el.style.display=net?'block':'none';
+  el.textContent=(isHost?'You host':ping?ping+' ms':'… ms')+' · '+fps+' FPS';
+  el.className=ping>350||fps<25?'bad':ping>180||fps<40?'meh':'';
+}
 function frame(now){
-  requestAnimationFrame(frame);
-  const dt=Math.min(.05,(now-last)/1000); last=now; flashT-=dt; coolLeft-=dt; fire.cd=(fire.cd||0)-dt;
+  requestAnimationFrame(frame); netInfo(now);
+  const dt=Math.min(.1,(now-last)/1000); last=now; flashT-=dt; coolLeft-=dt; fire.cd=(fire.cd||0)-dt;
   if(playing){
-    role==='sniper'?updateSniper(dt):updateSpy(dt);
-    for(const c of chars.values()){ drawChar(c,dt); c.g.visible=role==='sniper'||c.g.position.y<(shown+1)*H-.6;
-      setDetail(c,role==='sniper'?scoped:c.g.position.distanceTo(cam.position)<24); }   // no floating people from the floor above
+    const watch=spectating(); watch?updateSpectator(dt):role==='sniper'?updateSniper(dt):updateSpy(dt);
+    const above=role==='sniper'&&!watch||watch&&!specI;
+    for(const c of chars.values()){ drawChar(c,dt); c.g.visible=above||c.g.position.y<(shown+1)*H-.6;
+      setDetail(c,above?scoped:c.g.position.distanceTo(cam.position)<24); }   // no floating people from the floor above
     if(me) me.g.position.set(me.x,me.y,me.z);
     art.forEach((a,i)=>{ a.pic.visible=!V.taken[i]; });
     setHum(overText?null:role==='sniper'?'heli':'room');
     if(role==='sniper'){
       dots.forEach(d=>d.visible=false);
       step.d=(step.d||0)+dt;
-      if(step.d>.08){step.d=0;const h=scoped&&!overText?aim():null;toHost({t:'dot',p:h?h.point.toArray().map(v=>+v.toFixed(2)):null});}
-    } else dots.forEach((d,i)=>{const p=V.dots[i]; d.visible=!!p&&p[1]<(shown+1)*H-.2; if(p)d.position.fromArray(p);});
+      if(step.d>.08){step.d=0;const h=scoped&&!overText?aim():null;sendNew('dot',{t:'dot',p:h?h.point.toArray().map(v=>+v.toFixed(2)):null});}
+    } else dots.forEach((d,i)=>{const p=V.dots[i], was=d.visible; d.visible=!!p&&p[1]<(shown+1)*H-.2; if(p){ dotAt.fromArray(p); was&&d.position.distanceTo(dotAt)<4?d.position.lerp(dotAt,Math.min(1,dt*14)):d.position.copy(dotAt); }});
     hud();
   } else { setHum(null); cam.position.set(Math.sin(now/9000)*55,24,Math.cos(now/9000)*55); floors.forEach(f=>f.visible=true); roof.visible=true; dots.forEach(d=>d.visible=false); cam.lookAt(0,1,0); }
   renderer.render(scene,cam);

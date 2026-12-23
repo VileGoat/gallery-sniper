@@ -24,7 +24,7 @@ $('goals_n').oninput=()=>{goalCount=+$('goals_n').value;roster();};
 function showSetup(m){
   const n=m.list.length, esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'), icon={sniper:'🎯',guard:'👮',spy:'🕵️'};
   $('pcount').textContent=n+'/'+MAX_PLAYERS;
-  $('plist').innerHTML=m.list.map(([id,name,o,w])=>`<div class="pl ${id===myId?'me':''}"><i style="background:#${OUTFITS[o][0].toString(16).padStart(6,'0')}"></i><span>${esc(name)}${id==='host'?' 👑':''}</span>${icon[w]||icon.spy}</div>`).join('');
+  $('plist').innerHTML=m.list.map(([id,name,o,w,ms])=>`<div class="pl ${id===myId?'me':''}"><i style="background:#${OUTFITS[readLook(o).color][0].toString(16).padStart(6,'0')}"></i><span>${esc(name)}${id==='host'?' 👑':''}</span>${ms?`<small>${ms|0}ms</small>`:''}${icon[w]||icon.spy}</div>`).join('');
   const either=n>=13&&m.guard&&m.split==='random', a=teamSizes(n,m.guard,either?'2s':m.split==='1s'?'1s':'2s'), b=either?teamSizes(n,m.guard,'1s'):a;
   for(const k of ['spies','snipers','guards']) $('t_'+k).textContent=n<2?'-':a[k]===b[k]?a[k]:Math.min(a[k],b[k])+'–'+Math.max(a[k],b[k]);
   const size=mapSize(m.goals,n), secs=BASE_TIME+EXTRA_TIME*Math.max(0,m.goals-4);
@@ -50,7 +50,40 @@ $('wantspy').onclick=()=>setWant('spy'); $('wantsniper').onclick=()=>setWant('sn
 const MODES=[{id:'original',name:'Original',ready:true},{id:'escape',name:'The Escape',ready:false}];
 for(const m of MODES){const b=document.createElement('button');b.textContent=m.ready?m.name:m.name+' (coming soon)';b.disabled=!m.ready;b.style.flex=1;if(m.ready)b.className='sel';$('modes').appendChild(b);}
 let practiceRound=()=>{};      // only the testing page (test.html) plays alone
+/* ---------- your name and character, remembered in this browser ---------- */
+let saved={}; try{saved=JSON.parse(localStorage.getItem('gs-player')||'{}')||{};}catch(e){}
+const mine=readLook(cleanLook(Number.isInteger(saved.look)?saved.look:randomLook()));
+$('name').value=String(saved.name||'').slice(0,12);
+function savePlayer(){ outfit=makeLook(mine); try{localStorage.setItem('gs-player',JSON.stringify({name:$('name').value.trim(),look:outfit}));}catch(e){} }
+$('name').addEventListener('input',savePlayer);
+
+// live preview that slowly turns
+const preview=new THREE.WebGLRenderer({canvas:$('preview'),antialias:true,alpha:true});
+preview.setPixelRatio(Math.min(devicePixelRatio,2)); preview.setSize(130,180,false);
+const pScene=new THREE.Scene(); pScene.add(new THREE.HemisphereLight(0xffffff,0x555566,1.05));
+const pCam=new THREE.PerspectiveCamera(30,130/180,.1,20); pCam.position.set(0,1.35,4.3); pCam.lookAt(0,1,0);
+let model=null;
+function showLook(){
+  if(model){ pScene.remove(model.g); model.g.traverse(o=>{if(o.geometry)o.geometry.dispose();}); }
+  const before=hitMeshes.length; model=makeChar('preview',makeLook(mine)); hitMeshes.length=before; pScene.add(model.g);
+  $('lk_sex').textContent=mine.female?'Woman':'Man';
+  $('lk_hair').textContent='Hair: '+HAIR_NAMES[mine.hair];
+  $('lk_extra').textContent='Extra: '+EXTRAS[mine.female?'woman':'man'][mine.extra];
+  $('lk_skirt').textContent=mine.skirt?'Skirt':'Trousers'; $('lk_skirt').style.display=mine.female?'':'none';
+  [...$('outfits').children].forEach((c,j)=>c.classList.toggle('sel',j===mine.color));
+}
+const change=fn=>{ fn(); savePlayer(); showLook(); };
 OUTFITS.slice(0,GUARD_OUTFIT).forEach((o,i)=>{   // the guard uniform is not a choice
-const b=document.createElement('button');b.className='sw'+(i?'':' sel');
+  const b=document.createElement('button'); b.className='sw'; b.title='Outfit colour';
   b.style.background=`linear-gradient(#${o[0].toString(16).padStart(6,'0')} 60%,#${o[1].toString(16).padStart(6,'0')} 60%)`;
-  b.onclick=()=>{outfit=i;[...$('outfits').children].forEach((c,j)=>c.classList.toggle('sel',i===j));};$('outfits').appendChild(b);});
+  b.onclick=()=>change(()=>mine.color=i); $('outfits').appendChild(b); });
+$('lk_sex').onclick=()=>change(()=>mine.female^=1);
+$('lk_hair').onclick=()=>change(()=>mine.hair=(mine.hair+1)%4);
+$('lk_extra').onclick=()=>change(()=>mine.extra=(mine.extra+1)%4);
+$('lk_skirt').onclick=()=>change(()=>mine.skirt^=1);
+$('lk_random').onclick=()=>change(()=>Object.assign(mine,readLook(randomLook())));
+savePlayer(); showLook();
+setInterval(()=>{ if($('home').style.display==='none'||playing)return; model.g.rotation.y=Math.sin(performance.now()/1100)*1.1; preview.render(pScene,pCam); },33);
+
+$('gfx').value=gfx;
+$('gfx').onchange=()=>{ gfx=$('gfx').value; ratio=gfx==='fast'?.7:gfx==='nice'?sharpest():Math.min(devicePixelRatio,1.25); try{localStorage.setItem('gs-gfx',gfx);}catch(e){} sharpness(); resize(); $('gfx').blur(); };
